@@ -26,7 +26,8 @@ export default defineConfig({
   plugins: [giteaGitHubTheme(themeConfig)],
   test: {
     include: ["**/*.test.ts"],
-    exclude: [...configDefaults.exclude, "**/dist/**", "**/assets/**"],
+    // Modified by mellnDE (2026): exclude extension/ sub-package (tested independently)
+    exclude: [...configDefaults.exclude, "**/dist/**", "**/assets/**", "**/extension/**"],
     restoreMocks: true,
     unstubGlobals: true,
     unstubEnvs: true,

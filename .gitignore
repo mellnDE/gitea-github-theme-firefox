@@ -5,3 +5,6 @@ bun.lockb
 package-lock.json
 .env
 .VSCodeCounter
+extension/dist
+extension/artifacts
+extension/node_modules

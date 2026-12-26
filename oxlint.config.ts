@@ -22,7 +22,8 @@ import { defineConfig } from "oxlint"
 export default defineConfig({
   plugins: ["typescript"],
   env: { browser: true },
-  ignorePatterns: ["**/node_modules/**", "**/dist/**"],
+  // Modified by mellnDE (2026): ignore extension/ sub-package (linted independently)
+  ignorePatterns: ["**/node_modules/**", "**/dist/**", "extension/**"],
   options: { typeAware: true, typeCheck: true },
   categories: { correctness: "error" },
   rules: {

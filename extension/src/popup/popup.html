@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gitea GitHub Theme</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="popup-header">
+      <div class="brand">
+        <img src="icons/icon-48.png" alt="" width="24" height="24" class="brand-icon" />
+        <div>
+          <h1 class="brand-title">Gitea GitHub Theme</h1>
+          <div id="site-status" class="site-status">Loading…</div>
+        </div>
+      </div>
+      <label class="switch" title="Enable theme globally">
+        <input type="checkbox" id="global-toggle" aria-label="Enable theme globally" />
+        <span class="switch-track"></span>
+      </label>
+    </header>
+
+    <section id="site-banner" class="site-banner hidden">
+      <div id="site-banner-text" class="site-banner-text"></div>
+      <button type="button" id="enable-site-btn" class="btn btn-primary btn-sm">Enable on this site</button>
+    </section>
+
+    <section id="site-override-row" class="site-override-row hidden">
+      <span id="site-override-label" class="muted">Active on this site</span>
+      <label class="switch switch-sm">
+        <input type="checkbox" id="site-toggle" aria-label="Enable theme on this site" />
+        <span class="switch-track"></span>
+      </label>
+    </section>
+
+    <section class="controls">
+      <div class="segmented" role="group" aria-label="Theme mode">
+        <button type="button" id="mode-auto-btn" class="seg-btn">Auto (OS)</button>
+        <button type="button" id="mode-single-btn" class="seg-btn">Single Theme</button>
+      </div>
+
+      <div id="auto-summary" class="auto-summary hidden">
+        <div class="auto-row">
+          <span class="auto-label">Light</span>
+          <select id="auto-light-select" class="select-sm" aria-label="Auto Light theme"></select>
+        </div>
+        <div class="auto-row">
+          <span class="auto-label">Dark</span>
+          <select id="auto-dark-select" class="select-sm" aria-label="Auto Dark theme"></select>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <input
+          type="search"
+          id="theme-search"
+          class="input-search"
+          placeholder="Search bundled &amp; imported themes…"
+          aria-label="Search themes"
+        />
+      </div>
+    </section>
+
+    <main id="theme-list" class="theme-list" aria-label="Available themes"></main>
+
+    <footer class="popup-footer">
+      <button type="button" id="open-dashboard-btn" class="btn btn-secondary btn-block">
+        Open Personalization Dashboard
+      </button>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gitea GitHub Theme — Personalization Dashboard</title>
+    <link rel="icon" type="image/png" href="icons/icon-48.png" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <img src="icons/icon-96.png" alt="" width="34" height="34" class="sidebar-logo" />
+          <div>
+            <div class="sidebar-title">Gitea GitHub Theme</div>
+            <div class="sidebar-subtitle">Firefox Add-on Dashboard</div>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Dashboard sections">
+          <button type="button" class="nav-item active" data-section="themes">Themes Gallery</button>
+          <button type="button" class="nav-item" data-section="import">Import Themes</button>
+          <button type="button" class="nav-item" data-section="personalize">Personalization</button>
+          <button type="button" class="nav-item" data-section="instances">Gitea Instances</button>
+          <button type="button" class="nav-item" data-section="backup">Backup &amp; About</button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div id="sidebar-version" class="meta-line">v1.0.0</div>
+          <div class="meta-line">Zero telemetry · Local only</div>
+        </div>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="topbar-info">
+            <h1 id="page-title" class="page-title">Themes Gallery</h1>
+            <span id="active-theme-pill" class="pill pill-accent">Loading…</span>
+          </div>
+          <label class="toggle-group">
+            <span class="toggle-label">Add-on Enabled</span>
+            <span class="switch">
+              <input type="checkbox" id="master-toggle" aria-label="Enable Gitea GitHub Theme" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </header>
+
+        <main class="content">
+          <!-- SECTION 1: THEMES GALLERY -->
+          <section id="section-themes" class="panel-section">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Theme Mode &amp; Auto Light / Dark Pairing</h2>
+                  <p class="card-desc">
+                    Choose a single fixed theme or automatically switch between any Light and Dark theme (bundled or imported) following your OS appearance.
+                  </p>
+                </div>
+                <div class="segmented" role="group" aria-label="Theme mode">
+                  <button type="button" id="dash-mode-auto" class="seg-btn">Auto (OS)</button>
+                  <button type="button" id="dash-mode-single" class="seg-btn">Single Theme</button>
+                </div>
+              </div>
+
+              <div id="dash-auto-pair" class="auto-pair-grid">
+                <div class="field">
+                  <label for="dash-auto-light" class="field-label">Light Mode Theme</label>
+                  <select id="dash-auto-light" class="input"></select>
+                </div>
+                <div class="field">
+                  <label for="dash-auto-dark" class="field-label">Dark Mode Theme</label>
+                  <select id="dash-auto-dark" class="input"></select>
+                </div>
+              </div>
+
+              <div id="dash-auto-presets" class="preset-chips"></div>
+            </div>
+
+            <div class="toolbar">
+              <input
+                type="search"
+                id="gallery-search"
+                class="input search-input"
+                placeholder="Search themes by name, series, or light/dark…"
+                aria-label="Search themes"
+              />
+              <div id="category-filters" class="filter-pills"></div>
+            </div>
+
+            <div id="theme-grid" class="theme-grid"></div>
+          </section>
+
+          <!-- SECTION 2: IMPORT THEMES -->
+          <section id="section-import" class="panel-section hidden">
+            <div class="callout">
+              <strong>How Gitea theme compatibility works:</strong>
+              Most Gitea themes follow a standard CSS structure (<code>:root</code> custom properties such as
+              <code>--color-primary</code>, <code>--color-body</code>, <code>--color-text</code>, plus optional
+              <code>gitea-theme-meta-info</code>). Imported themes are stored locally and hot-swapped live.
+              If a theme package includes sibling <code>@import "./..."</code> files or an <code>auto</code> wrapper,
+              drop all CSS files together to resolve and pair them automatically.
+              Server-side Go templates (<code>.tmpl</code>) cannot be replaced by CSS alone.
+            </div>
+
+            <div class="import-grid">
+              <div class="card">
+                <h2 class="card-title">Upload .css Files</h2>
+                <p class="card-desc">Drag &amp; drop one or multiple Gitea theme CSS files.</p>
+                <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Drop CSS files here or click to browse">
+                  <div class="drop-zone-title">Drop <code>theme-*.css</code> files here</div>
+                  <div class="drop-zone-sub">Multi-file supported · Light + Dark + Auto wrappers detected automatically</div>
+                  <button type="button" id="browse-css-btn" class="btn btn-secondary">Choose Files</button>
+                  <input type="file" id="css-file-input" accept=".css,text/css" multiple class="hidden" />
+                </div>
+              </div>
+
+              <div class="card">
+                <h2 class="card-title">Import from URL</h2>
+                <p class="card-desc">Fetch a raw HTTPS Gitea CSS file once and store it locally.</p>
+                <div class="field">
+                  <label for="import-url-input" class="field-label">Raw CSS URL (HTTPS)</label>
+                  <input
+                    type="url"
+                    id="import-url-input"
+                    class="input"
+                    placeholder="https://raw.githubusercontent.com/.../theme-custom.css"
+                  />
+                </div>
+                <div class="row-actions">
+                  <button type="button" id="import-url-btn" class="btn btn-primary">Fetch &amp; Import</button>
+                </div>
+                <p id="import-url-status" class="helper-text"></p>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">Paste Raw Theme CSS</h2>
+              <p class="card-desc">Paste any Gitea theme stylesheet directly to save and hot-swap it.</p>
+              <div class="field">
+                <label for="paste-name-input" class="field-label">Display Name (optional — auto-detected from meta info)</label>
+                <input type="text" id="paste-name-input" class="input" placeholder="e.g. Dracula Custom" />
+              </div>
+              <div class="field">
+                <label for="paste-css-input" class="field-label">CSS Content</label>
+                <textarea
+                  id="paste-css-input"
+                  class="input code-area"
+                  rows="8"
+                  placeholder=":root {&#10;  --color-primary: #bd93f9;&#10;  --color-body: #282a36;&#10;  --color-text: #f8f8f2;&#10;}"
+                ></textarea>
+              </div>
+              <div class="row-actions">
+                <button type="button" id="import-paste-btn" class="btn btn-primary">Import Pasted CSS</button>
+                <button type="button" id="clear-paste-btn" class="btn btn-secondary">Clear</button>
+              </div>
+            </div>
+
+            <div id="auto-pair-banner" class="card hidden"></div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Imported Themes Library</h2>
+                  <p class="card-desc">Manage, update, edit, export, or delete your locally imported Gitea themes.</p>
+                </div>
+              </div>
+              <div id="custom-themes-list" class="custom-list"></div>
+            </div>
+          </section>
+
+          <!-- SECTION 3: PERSONALIZATION -->
+          <section id="section-personalize" class="panel-section hidden">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Upstream Layout Controls (<code>--custom-*</code>)</h2>
+                  <p class="card-desc">
+                    All 8 layout variables supported by the built-in <code>lutinglt/gitea-github-theme</code> themes. Changes apply live to every open Gitea tab.
+                  </p>
+                </div>
+                <div class="preset-btns">
+                  <button type="button" class="btn btn-secondary btn-sm" data-layout-preset="default">Theme Default</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-layout-preset="github">GitHub Classic</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-layout-preset="compact">Compact</button>
+                </div>
+              </div>
+              <div id="layout-controls" class="layout-grid"></div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">Universal Style Overrides</h2>
+              <p class="card-desc">
+                These overrides work across <strong>all</strong> themes—including third-party imported Gitea themes.
+              </p>
+
+              <div class="override-grid">
+                <div class="override-box">
+                  <div class="override-head">
+                    <label class="toggle-group">
+                      <input type="checkbox" id="accent-enabled" />
+                      <span class="field-label">Custom Accent / Primary Color</span>
+                    </label>
+                    <span class="helper-text">Computes full hover, tonal &amp; alpha ramp</span>
+                  </div>
+                  <div class="color-row">
+                    <input type="color" id="accent-color-picker" class="color-picker" aria-label="Accent color picker" />
+                    <input type="text" id="accent-color-hex" class="input hex-input" maxlength="7" aria-label="Accent hex color" />
+                  </div>
+                  <div id="accent-chips" class="chip-row"></div>
+                </div>
+
+                <div class="override-box">
+                  <div class="override-head">
+                    <label class="toggle-group">
+                      <input type="checkbox" id="radius-enabled" />
+                      <span class="field-label">Override Border Radius</span>
+                    </label>
+                    <span id="radius-value-label" class="pill">6px</span>
+                  </div>
+                  <input type="range" id="radius-slider" min="0" max="16" step="1" class="range-input" aria-label="Border radius in pixels" />
+                  <div class="range-bounds"><span>0px (sharp)</span><span>16px (rounded)</span></div>
+                </div>
+              </div>
+
+              <div class="override-grid">
+                <div class="field">
+                  <label for="ui-font-input" class="field-label">UI Font Family (<code>--fonts-override</code>)</label>
+                  <input type="text" id="ui-font-input" class="input" placeholder='e.g. "Inter", "Segoe UI", system-ui' />
+                  <div id="ui-font-chips" class="chip-row"></div>
+                </div>
+                <div class="field">
+                  <label for="code-font-input" class="field-label">Code / Monospace Font (<code>--fonts-monospace</code>)</label>
+                  <input type="text" id="code-font-input" class="input" placeholder='e.g. "JetBrains Mono", "Fira Code"' />
+                  <div id="code-font-chips" class="chip-row"></div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="custom-css-input" class="field-label">Custom CSS Snippet (appended after active theme)</label>
+                <textarea
+                  id="custom-css-input"
+                  class="input code-area"
+                  rows="7"
+                  placeholder="/* Add any custom CSS tweaks here */&#10;.ui.top.menu {&#10;  box-shadow: none;&#10;}"
+                ></textarea>
+                <div class="row-actions">
+                  <button type="button" id="apply-custom-css-btn" class="btn btn-primary">Apply Custom CSS</button>
+                  <button type="button" id="clear-custom-css-btn" class="btn btn-secondary">Clear Snippet</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 4: GITEA INSTANCES -->
+          <section id="section-instances" class="panel-section hidden">
+            <div class="card">
+              <h2 class="card-title">Add Self-Hosted Gitea / Forgejo Instance</h2>
+              <p class="card-desc">
+                <code>gitea.com</code> is enabled by default. Add any other Gitea or Forgejo domain below — Firefox will prompt for optional host permission only for that specific origin.
+              </p>
+              <form id="add-site-form" class="add-site-form">
+                <input
+                  type="text"
+                  id="new-site-input"
+                  class="input"
+                  placeholder="https://git.example.com or codeberg.org"
+                  aria-label="Gitea instance URL or hostname"
+                />
+                <button type="submit" class="btn btn-primary">Add Instance</button>
+              </form>
+              <p id="add-site-status" class="helper-text"></p>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">Configured Instances</h2>
+              <div id="sites-list" class="sites-list"></div>
+            </div>
+          </section>
+
+          <!-- SECTION 5: BACKUP & ABOUT -->
+          <section id="section-backup" class="panel-section hidden">
+            <div class="card">
+              <h2 class="card-title">Backup &amp; Restore Settings</h2>
+              <p class="card-desc">
+                Export all preferences, layout tweaks, site rules, and imported custom themes to a single JSON file, or restore from an earlier backup.
+              </p>
+              <div class="row-actions">
+                <button type="button" id="export-backup-btn" class="btn btn-primary">Export Backup (.json)</button>
+                <button type="button" id="import-backup-btn" class="btn btn-secondary">Import Backup (.json)</button>
+                <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" />
+                <button type="button" id="reset-all-btn" class="btn btn-danger">Reset All Settings</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">About &amp; License</h2>
+              <dl class="about-grid">
+                <dt>Add-on Version</dt>
+                <dd id="about-addon-version">1.0.0</dd>
+                <dt>Bundled Upstream Theme Version</dt>
+                <dd id="about-upstream-version">—</dd>
+                <dt>Bundled Themes</dt>
+                <dd id="about-theme-count">—</dd>
+                <dt>Privacy &amp; Data Collection</dt>
+                <dd>None (<code>data_collection_permissions: none</code>). All settings and themes remain locally in your browser.</dd>
+                <dt>License</dt>
+                <dd>Apache License 2.0 — free for anyone to use, modify, and redistribute.</dd>
+                <dt>Repository</dt>
+                <dd>
+                  <a href="https://github.com/mellnDE/gitea-github-theme-firefox" target="_blank" rel="noopener noreferrer">
+                    mellnDE/gitea-github-theme-firefox
+                  </a>
+                </dd>
+                <dt>Upstream Theme Project</dt>
+                <dd>
+                  <a href="https://github.com/lutinglt/gitea-github-theme" target="_blank" rel="noopener noreferrer">
+                    lutinglt/gitea-github-theme
+                  </a>
+                </dd>
+              </dl>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Edit Custom Theme CSS Modal -->
+    <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="edit-modal-title" class="card-title">Edit Custom Theme</h3>
+          <button type="button" id="edit-modal-close" class="btn btn-secondary btn-sm">Close</button>
+        </div>
+        <div class="field">
+          <label for="edit-theme-name" class="field-label">Display Name</label>
+          <input type="text" id="edit-theme-name" class="input" />
+        </div>
+        <div class="field">
+          <label for="edit-theme-css" class="field-label">CSS Content</label>
+          <textarea id="edit-theme-css" class="input code-area" rows="16"></textarea>
+        </div>
+        <div class="row-actions modal-footer">
+          <button type="button" id="edit-modal-save" class="btn btn-primary">Save &amp; Re-parse</button>
+          <button type="button" id="edit-modal-cancel" class="btn btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script src="options.js"></script>
+  </body>
+</html>

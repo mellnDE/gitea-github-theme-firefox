@@ -12,3 +12,14 @@ THIRD PARTY COMPONENTS
 This software includes third party software subject to the following copyrights:
 - Gitea - https://github.com/go-gitea/gitea
 - gitea-theme - https://github.com/lsd-techno/gitea-theme
+
+**********************
+DERIVATIVE WORK / FIREFOX ADD-ON
+**********************
+Gitea GitHub Theme for Firefox
+Copyright 2026 mellnDE (https://github.com/mellnDE/gitea-github-theme-firefox)
+
+This fork adds a Firefox Manifest V3 browser extension (under extension/),
+personalization dashboard, custom Gitea theme importer, build tooling, and
+documentation. All additions are also licensed under the Apache License,
+Version 2.0.

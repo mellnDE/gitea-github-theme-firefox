@@ -1,0 +1,60 @@
+name: Firefox Add-on CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "extension/**"
+      - "src/**"
+      - "assets/**"
+      - ".github/workflows/addon-*.yml"
+  pull_request:
+    paths:
+      - "extension/**"
+      - "src/**"
+      - "assets/**"
+      - ".github/workflows/addon-*.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install & build upstream Gitea themes
+        run: |
+          bun install
+          bun run build
+
+      - name: Install extension dependencies
+        run: npm --prefix extension ci || npm --prefix extension install
+
+      - name: Run extension tests
+        run: npm --prefix extension run test
+
+      - name: Build extension
+        run: npm --prefix extension run build
+
+      - name: Typecheck & web-ext lint
+        run: npm --prefix extension run lint
+
+      - name: Package .xpi & .zip
+        run: npm --prefix extension run pack
+
+      - name: Upload Firefox add-on artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitea-github-theme-firefox
+          path: |
+            extension/artifacts/*.xpi
+            extension/artifacts/*.zip
