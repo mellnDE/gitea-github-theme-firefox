@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "npm run typecheck && web-ext lint --source-dir dist --warnings-as-errors",
     "test": "vitest run",
-    "pack": "npm run build && node scripts/pack-addon.mjs"
+    "pack": "npm run build && node scripts/pack-addon.mjs",
+    "sign": "npm run build && node scripts/sign-addon.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

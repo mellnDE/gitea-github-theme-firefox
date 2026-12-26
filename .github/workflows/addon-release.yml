@@ -5,6 +5,12 @@ on:
     tags:
       - "addon-v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing or new tag to publish/update (e.g. addon-v1.0.0)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -43,11 +49,25 @@ jobs:
       - name: Package .xpi & .zip
         run: npm --prefix extension run pack
 
+      - name: Sign Firefox Add-on via Mozilla AMO
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ]; then
+            echo "AMO credentials detected — signing unlisted .xpi via Mozilla AMO..."
+            npm --prefix extension run sign
+          else
+            echo "::warning::AMO_JWT_ISSUER / AMO_JWT_SECRET not configured; publishing unsigned .xpi."
+          fi
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/addon-v')
+        if: startsWith(github.ref, 'refs/tags/addon-v') || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           generate_release_notes: true
+          make_latest: true
           files: |
             extension/artifacts/*.xpi
             extension/artifacts/*.zip

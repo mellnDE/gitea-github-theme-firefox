@@ -50,6 +50,12 @@ A Manifest V3 Firefox browser extension that brings the full suite of [`lutinglt
 3. Click **Load Temporary Add-on…** and select `extension/dist/manifest.json`.
 4. Open [`https://gitea.com`](https://gitea.com) and click the **Gitea GitHub Theme** icon in your toolbar.
 
+### Signed Releases (Mozilla AMO)
+Standard Release Firefox requires add-ons to be cryptographically signed by Mozilla. To sign an unlisted `.xpi` locally or automatically in [`.github/workflows/addon-release.yml`](./.github/workflows/addon-release.yml):
+1. Generate API credentials at [addons.mozilla.org/developers/addon/api/key](https://addons.mozilla.org/developers/addon/api/key/).
+2. Add them as GitHub Actions repository secrets named `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` (or export them locally and run `npm --prefix extension run sign`).
+3. Release workflows will automatically upload a Mozilla-verified `gitea-github-theme-firefox-*-signed.xpi` that installs permanently in Release Firefox.
+
 ---
 
 ## Importing 3rd-Party Gitea Themes
