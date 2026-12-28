@@ -5,6 +5,7 @@ import { loadBundledManifest } from "../shared/catalog"
 import { clearAndAppend, createSwatchDots, el } from "../shared/dom"
 import { loadState, normalizeInstanceOrigin, updateState } from "../shared/storage"
 import type { BundledThemeManifest, ExtensionState } from "../shared/types"
+import { fetchUpdate, readUpdateCache, updateCacheKey } from "../shared/updates"
 import { getBrowser } from "../shared/webext"
 
 let state: ExtensionState
@@ -214,6 +215,44 @@ function renderAll() {
   renderThemeList()
 }
 
+function setupUpdates() {
+  const browserApi = getBrowser()
+  const checkButton = document.querySelector<HTMLButtonElement>("#check-updates")!
+  const installLink = document.querySelector<HTMLAnchorElement>("#install-update")!
+  const status = document.getElementById("update-status")!
+  const installed = browserApi.runtime.getManifest().version
+
+  async function check(manual: boolean) {
+    checkButton.disabled = true
+    if (manual) status.textContent = "Checking GitHub…"
+    try {
+      const storage = await browserApi.storage.local.get(updateCacheKey).catch(() => ({} as Record<string, unknown>))
+      let update = manual ? undefined : readUpdateCache(storage[updateCacheKey], installed, Date.now())
+      if (update === undefined) {
+        update = await fetchUpdate(installed)
+        await browserApi.storage.local.set({
+          [updateCacheKey]: { installed, checkedAt: Date.now(), update },
+        }).catch(() => undefined)
+      }
+      installLink.classList.toggle("hidden", !update)
+      if (update) {
+        installLink.href = update.url
+        installLink.textContent = `Update to ${update.version}`
+      } else {
+        installLink.removeAttribute("href")
+      }
+      status.textContent = update ? "Update available" : manual ? "You’re up to date" : ""
+    } catch {
+      if (manual) status.textContent = "GitHub is unavailable. Try again."
+    } finally {
+      checkButton.disabled = false
+    }
+  }
+
+  checkButton.addEventListener("click", () => void check(true))
+  void check(false)
+}
+
 async function init() {
   const browserApi = getBrowser()
   const [loadedState, loadedManifest, tabs] = await Promise.all([
@@ -321,4 +360,5 @@ async function init() {
   })
 }
 
+setupUpdates()
 void init()

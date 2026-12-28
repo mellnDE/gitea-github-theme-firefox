@@ -1,6 +1,6 @@
 {
   "name": "gitea-github-theme-firefox",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -9,7 +9,7 @@
     "build:themes": "node scripts/build-themes.mjs",
     "build": "node scripts/build-themes.mjs && node scripts/build-addon.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "npm run typecheck && web-ext lint --source-dir dist --warnings-as-errors",
+    "lint": "npm run typecheck && web-ext lint --source-dir dist --self-hosted --warnings-as-errors",
     "test": "vitest run",
     "pack": "npm run build && node scripts/pack-addon.mjs",
     "sign": "npm run build && node scripts/sign-addon.mjs"

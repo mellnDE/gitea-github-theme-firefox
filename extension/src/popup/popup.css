@@ -302,6 +302,18 @@ body {
   font-size: 12px;
 }
 
+.update-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.update-row a {
+  text-decoration: none;
+}
+
 .popup-footer {
   padding: 10px 14px;
   background: var(--bg-subtle);

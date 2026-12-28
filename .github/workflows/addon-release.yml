@@ -48,6 +48,9 @@ jobs:
 
   release:
     if: inputs.inspect_version == ''
+    concurrency:
+      group: firefox-addon-release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -119,6 +122,12 @@ jobs:
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: node extension/scripts/sign-addon.mjs
 
+      - name: Build Firefox update manifest
+        if: startsWith(github.ref, 'refs/tags/addon-v') || inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: node extension/scripts/build-update-manifest.mjs
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/addon-v') || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
@@ -129,3 +138,25 @@ jobs:
           files: |
             extension/artifacts/*-signed.xpi
             extension/artifacts/*.zip
+            extension/artifacts/addon-updates.json
+
+      - name: Publish update feed
+        if: startsWith(github.ref, 'refs/tags/addon-v') || inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          feed="extension/artifacts/addon-updates.json"
+          if ! gh release view addon-updates --json tagName > /dev/null 2>&1; then
+            gh release create addon-updates "$feed" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Firefox Add-on Update Feed" --notes "Firefox uses this manifest to check for signed add-on updates."
+            exit
+          fi
+
+          existing="$(mktemp -d)"
+          gh release download addon-updates --pattern addon-updates.json --dir "$existing"
+          old_version="$(jq -er '.addons[].updates[0].version' "$existing/addon-updates.json")"
+          new_version="$(jq -er '.addons[].updates[0].version' "$feed")"
+          if [[ "$(printf '%s\n' "$old_version" "$new_version" | sort -V | tail -1)" == "$new_version" ]]; then
+            gh release upload addon-updates "$feed" --clobber
+          fi

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gitea GitHub Theme",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Apply GitHub-style and hot-swappable custom themes to gitea.com and self-hosted Gitea instances, with a full personalization dashboard.",
   "homepage_url": "https://github.com/mellnDE/gitea-github-theme-firefox",
   "icons": {
@@ -45,6 +45,7 @@
     "gecko": {
       "id": "gitea-github-theme@mellnde.github.io",
       "strict_min_version": "140.0",
+      "update_url": "https://github.com/mellnDE/gitea-github-theme-firefox/releases/download/addon-updates/addon-updates.json",
       "data_collection_permissions": {
         "required": ["none"]
       }

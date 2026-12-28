@@ -58,6 +58,12 @@ Standard Release Firefox requires add-ons to be cryptographically signed by Mozi
 
 ---
 
+## Updating from GitHub
+
+Install a signed XPI from [GitHub Releases](https://github.com/mellnDE/gitea-github-theme-firefox/releases) once to enable the update feed. Firefox checks the feed according to your add-on update settings. The add-on popup also shows newer signed GitHub releases and offers an **Update to …** link. Firefox handles the installation and confirmation.
+
+---
+
 ## Opening a Repository in GitGud
 
 Install a [GitGud Canary build](https://github.com/mellnDE/gitgud/releases) that supports repository import links. On a Gitea repository page, choose **Code → Open with GitGud** and allow Firefox to open the desktop app. On Linux, launch GitGud once after installation to register the link.
