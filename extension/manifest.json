@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gitea GitHub Theme",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Apply GitHub-style and hot-swappable custom themes to gitea.com and self-hosted Gitea instances, with a full personalization dashboard.",
   "homepage_url": "https://github.com/mellnDE/gitea-github-theme-firefox",
   "icons": {

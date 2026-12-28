@@ -19,6 +19,7 @@ async function main() {
     minify: false, // Keep readable for AMO review without requiring separate source upload
     sourcemap: false,
     target: ["firefox140"],
+    loader: { ".png": "dataurl" },
     logLevel: "info",
   }
 
@@ -51,6 +52,7 @@ async function main() {
 
   const copies = [
     ["manifest.json", "manifest.json"],
+    ["public/licenses/gitgud-icon.txt", "licenses/gitgud-icon.txt"],
     ["src/popup/popup.html", "popup.html"],
     ["src/popup/popup.css", "popup.css"],
     ["src/options/options.html", "options.html"],

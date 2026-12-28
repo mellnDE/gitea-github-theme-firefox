@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
+import gitGudLogo from "../assets/gitgud.png"
+
 const panelSelector = ".clone-panel-popup"
 const linkSelector = "[data-ggt-gitgud]"
 
@@ -41,9 +43,16 @@ function addGitGudLink(panel: Element) {
   link.className = "item muted"
   link.setAttribute("data-ggt-gitgud", "")
   link.href = href
-  link.textContent = panel.ownerDocument.documentElement.lang.toLowerCase().split("-")[0] === "de"
+  const icon = panel.ownerDocument.createElement("img")
+  icon.src = gitGudLogo
+  icon.alt = ""
+  icon.width = 16
+  icon.height = 16
+  icon.style.cssText = "flex-shrink: 0; margin-right: 4px; object-fit: contain"
+  const label = panel.ownerDocument.documentElement.lang.toLowerCase().split("-")[0] === "de"
     ? "Mit GitGud öffnen"
     : "Open with GitGud"
+  link.append(icon, label)
 
   const apps = panel.querySelector(".repo-clone-with-apps")
   if (apps) {

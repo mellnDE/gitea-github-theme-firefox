@@ -32,6 +32,12 @@ describe("GitGud clone menu", () => {
     expect(href.searchParams.get("fetch")).toBe(https)
     expect(href.searchParams.get("push")).toBe(ssh)
     expect(link()?.parentElement?.className).toBe("repo-clone-with-apps")
+    const icon = link()?.firstElementChild as HTMLImageElement
+    expect(icon.tagName).toBe("IMG")
+    expect(icon.src).toMatch(/gitgud\.png$/)
+    expect(icon.alt).toBe("")
+    expect(icon.width).toBe(16)
+    expect(link()?.textContent).toBe("Open with GitGud")
   })
 
   it("works for a late-rendered, SSH-only menu and does not duplicate the entry", async () => {
