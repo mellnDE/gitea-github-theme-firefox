@@ -2,6 +2,7 @@
 // Zero-FOUC content script injected at document_start with live storage & OS theme hot-swapping.
 
 import { loadBundledManifest, loadBundledThemeCss } from "./shared/catalog"
+import { installGitGudLinks } from "./shared/gitgud"
 import { buildOverrideCss } from "./shared/overrideCss"
 import {
   OVERRIDE_STYLE_ID,
@@ -30,6 +31,7 @@ const ggtWindow = window as unknown as { __ggtInitialized?: boolean }
 
 if (!ggtWindow.__ggtInitialized) {
   ggtWindow.__ggtInitialized = true
+  installGitGudLinks(document)
 
   let isThemeActive = false
   let pendingRefresh = false

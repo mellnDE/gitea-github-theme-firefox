@@ -58,6 +58,14 @@ Standard Release Firefox requires add-ons to be cryptographically signed by Mozi
 
 ---
 
+## Opening a Repository in GitGud
+
+Install a [GitGud Canary build](https://github.com/mellnDE/gitgud/releases/tag/canary) that supports repository import links. On a Gitea repository page, choose **Code → Open with GitGud** and allow Firefox to open the desktop app. On Linux, launch GitGud once after installation to register the link.
+
+Review the destination and remote URLs, then choose **Clone & Track**. GitGud defaults to HTTPS for cloning and fetching and SSH for pushing when Gitea advertises both URLs. If Gitea only advertises one transport, GitGud uses it for both. Access to private repositories uses the credentials configured for your local Git installation.
+
+---
+
 ## Importing 3rd-Party Gitea Themes
 
 Most Gitea themes follow a standard CSS structure: they define CSS custom properties on `:root` (`--color-primary`, `--color-body`, `--color-text`, `--chroma-*`, `--codeMirror-*`, `--is-dark-theme`) and optionally declare metadata in `gitea-theme-meta-info`:
