@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { isDeepStrictEqual } from "node:util"
 import JSZip from "jszip"
 import Client, { JwtApiAuth } from "web-ext/util/submit-addon"
 
@@ -93,11 +94,13 @@ async function verifyContents(xpi) {
     const submitted = await entry.async("nodebuffer")
     const built = fs.readFileSync(path.join(distDir, entry.name))
     if (submitted.equals(built)) continue
+    // web-ext can reformat the extension manifest before submitting it.
+    if (entry.name === "manifest.json" && isDeepStrictEqual(JSON.parse(submitted), JSON.parse(built))) continue
     if (entry.name === "themes/manifest.json") {
       // The catalog embeds a build timestamp, which can differ on a signing retry.
       const { generatedAt: ignoredSubmissionTime, ...submittedCatalog } = JSON.parse(submitted)
       const { generatedAt: ignoredBuildTime, ...builtCatalog } = JSON.parse(built)
-      if (JSON.stringify(submittedCatalog) === JSON.stringify(builtCatalog)) continue
+      if (isDeepStrictEqual(submittedCatalog, builtCatalog)) continue
     }
     throw new Error(`The submitted XPI differs from the current build in ${entry.name}. Use a new version for different add-on contents.`)
   }
