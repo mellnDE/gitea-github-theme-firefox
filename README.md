@@ -60,7 +60,7 @@ Standard Release Firefox requires add-ons to be cryptographically signed by Mozi
 
 ## Updating from GitHub
 
-Install a signed XPI from [GitHub Releases](https://github.com/mellnDE/gitea-github-theme-firefox/releases) once to enable the update feed. Firefox checks the feed according to your add-on update settings. The add-on popup also shows newer signed GitHub releases and offers an **Update to …** link. Firefox handles the installation and confirmation.
+Install a signed XPI from [GitHub Releases](https://github.com/mellnDE/gitea-github-theme-firefox/releases) once to enable the update feed. Firefox checks the feed according to your add-on update settings. The add-on popup also shows newer signed GitHub releases and links to the release assets. To install the update manually, select its signed XPI on GitHub and confirm the installation in Firefox.
 
 ---
 

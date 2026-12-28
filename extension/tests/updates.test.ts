@@ -22,7 +22,7 @@ describe("Firefox release updates", () => {
       release("8.0.0", { prerelease: true }), release("28.5.0", { tag_name: "v28.5.0" })]
     expect(findUpdate(releases, "1.1.1")).toEqual({
       version: "1.10.0",
-      url: newest.assets[0].browser_download_url,
+      url: "https://github.com/mellnDE/gitea-github-theme-firefox/releases/tag/addon-v1.10.0#assets",
     })
   })
 

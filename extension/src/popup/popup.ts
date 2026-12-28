@@ -237,11 +237,11 @@ function setupUpdates() {
       installLink.classList.toggle("hidden", !update)
       if (update) {
         installLink.href = update.url
-        installLink.textContent = `Update to ${update.version}`
+        installLink.textContent = `Open ${update.version} on GitHub`
       } else {
         installLink.removeAttribute("href")
       }
-      status.textContent = update ? "Update available" : manual ? "You’re up to date" : ""
+      status.textContent = update ? `Update ${update.version} available` : manual ? "You’re up to date" : ""
     } catch {
       if (manual) status.textContent = "GitHub is unavailable. Try again."
     } finally {
