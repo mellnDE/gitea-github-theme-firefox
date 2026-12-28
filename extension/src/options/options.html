@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Gitea GitHub Theme — Personalization Dashboard</title>
+    <title>Gitea GitHub Theme — Add-on Dashboard</title>
     <link rel="icon" type="image/png" href="icons/icon-48.png" />
     <link rel="stylesheet" href="options.css" />
   </head>
@@ -14,7 +14,7 @@
           <img src="icons/icon-96.png" alt="" width="34" height="34" class="sidebar-logo" />
           <div>
             <div class="sidebar-title">Gitea GitHub Theme</div>
-            <div class="sidebar-subtitle">Firefox Add-on Dashboard</div>
+            <div class="sidebar-subtitle">Add-on Dashboard</div>
           </div>
         </div>
 
@@ -23,6 +23,7 @@
           <button type="button" class="nav-item" data-section="import">Import Themes</button>
           <button type="button" class="nav-item" data-section="personalize">Personalization</button>
           <button type="button" class="nav-item" data-section="instances">Gitea Instances</button>
+          <button type="button" class="nav-item" data-section="updates">Updates</button>
           <button type="button" class="nav-item" data-section="backup">Backup &amp; About</button>
         </nav>
 
@@ -276,6 +277,35 @@
             <div class="card">
               <h2 class="card-title">Configured Instances</h2>
               <div id="sites-list" class="sites-list"></div>
+            </div>
+          </section>
+
+          <section id="section-updates" class="panel-section hidden">
+            <div class="card">
+              <h2 class="card-title">Add-on updates</h2>
+              <p class="card-desc">Check GitHub for a newer signed release. Firefox also checks for updates according to its add-on settings.</p>
+              <div class="row-actions">
+                <button type="button" id="check-updates" class="btn btn-secondary">Check for updates</button>
+                <a id="install-update" class="btn btn-primary hidden" target="_blank" rel="noopener noreferrer"></a>
+                <span id="update-status" class="helper-text" role="status"></span>
+              </div>
+            </div>
+            <div class="card">
+              <h2 class="card-title">Linked theme sources</h2>
+              <p class="card-desc">Link a CSS file from a public GitHub repository. Refresh to replace the theme CSS with the latest release. Themes imported from raw URLs also appear here.</p>
+              <form id="link-theme-form">
+                <div class="field">
+                  <label for="theme-repository" class="field-label">GitHub repository URL</label>
+                  <input id="theme-repository" type="url" class="input" placeholder="https://github.com/lsd-techno/gitea-theme" required />
+                </div>
+                <div class="field">
+                  <label for="theme-css-path" class="field-label">CSS path in the release</label>
+                  <input id="theme-css-path" class="input" placeholder="theme-arc-green-updated.css" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Link and import theme</button>
+                <p id="link-theme-status" class="helper-text" role="status"></p>
+              </form>
+              <div id="linked-themes-list"></div>
             </div>
           </section>
 

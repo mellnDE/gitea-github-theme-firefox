@@ -140,6 +140,10 @@ function sanitizeCustomTheme(id: string, raw: unknown): CustomTheme | null {
   const sourceUrlRaw = typeof obj.sourceUrl === "string" ? obj.sourceUrl.trim() : ""
   const sourceUrl = /^https?:\/\//i.test(sourceUrlRaw) ? sourceUrlRaw : undefined
 
+  const source = asRecord(obj.githubSource)
+  const githubSource = typeof source.repository === "string" && typeof source.path === "string" &&
+    typeof source.tag === "string" ? { repository: source.repository, path: source.path, tag: source.tag } : undefined
+
   return {
     id,
     name: asString(obj.name, id).trim() || id,
@@ -153,6 +157,7 @@ function sanitizeCustomTheme(id: string, raw: unknown): CustomTheme | null {
       text: asString(rawSwatches.text, fallbackText),
     },
     ...(sourceUrl ? { sourceUrl } : {}),
+    ...(githubSource ? { githubSource } : {}),
     importedAt: asString(obj.importedAt, new Date().toISOString()),
     ...(typeof obj.updatedAt === "string" ? { updatedAt: obj.updatedAt } : {}),
     warnings,

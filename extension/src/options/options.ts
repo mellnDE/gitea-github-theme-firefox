@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// Full 5-section Personalization Dashboard controller (Themes, Import, Personalization, Instances, Backup & About).
+// Add-on Dashboard controller.
 
 import { loadBundledManifest } from "../shared/catalog"
 import { clearAndAppend, createSwatchStrip, el } from "../shared/dom"
+import { fetchGitHubTheme, parseGitHubThemeReference } from "../shared/githubThemeSource"
 import { LAYOUT_FIELDS, LAYOUT_PRESETS } from "../shared/overrideCss"
 import {
   STORAGE_KEY,
@@ -21,6 +22,7 @@ import {
   resolveMultiFileImport,
 } from "../shared/themeParser"
 import type { BundledThemeManifest, CustomTheme, ExtensionState, LayoutSettings } from "../shared/types"
+import { fetchUpdate, readUpdateCache, updateCacheKey } from "../shared/updates"
 import { getBrowser } from "../shared/webext"
 
 const SECTION_TITLES: Record<string, string> = {
@@ -28,6 +30,7 @@ const SECTION_TITLES: Record<string, string> = {
   import: "Import Themes",
   personalize: "Personalization & Layout",
   instances: "Gitea Instances",
+  updates: "Updates",
   backup: "Backup & About",
 }
 
@@ -101,9 +104,15 @@ function allConcreteThemes() {
   ]
 }
 
-async function applyStateChange(updater: (draft: ExtensionState) => void) {
-  state = await updateState(updater)
-  renderAll()
+let pendingStateChange: Promise<void> = Promise.resolve()
+
+function applyStateChange(updater: (draft: ExtensionState) => void): Promise<void> {
+  const change = pendingStateChange.then(async () => {
+    state = await updateState(updater)
+    renderAll()
+  })
+  pendingStateChange = change.catch(() => undefined)
+  return change
 }
 
 function renderHeaderStatus() {
@@ -315,33 +324,6 @@ function renderCustomThemesList() {
         }).then(() => showToast(`Applied "${t.name}".`, "success"))
       })
 
-      let refreshBtn: HTMLButtonElement | null = null
-      if (t.sourceUrl) {
-        const sourceUrl = t.sourceUrl
-        refreshBtn = el("button", { type: "button", className: "btn btn-secondary btn-sm" }, ["Refresh URL"])
-        refreshBtn.addEventListener("click", () => {
-          refreshBtn!.disabled = true
-          void fetchThemeFromUrl(sourceUrl)
-            .then(res =>
-              applyStateChange(d => {
-                if (d.customThemes[t.id]) {
-                  d.customThemes[t.id] = {
-                    ...res.theme,
-                    id: t.id,
-                    importedAt: t.importedAt,
-                    updatedAt: new Date().toISOString(),
-                  }
-                }
-              })
-            )
-            .then(() => showToast(`Refreshed "${t.name}" from URL.`, "success"))
-            .catch(err => showToast(err instanceof Error ? err.message : String(err), "error"))
-            .finally(() => {
-              if (refreshBtn) refreshBtn.disabled = false
-            })
-        })
-      }
-
       const editBtn = el("button", { type: "button", className: "btn btn-secondary btn-sm" }, ["Edit CSS"])
       editBtn.addEventListener("click", () => openEditModal(t))
 
@@ -367,14 +349,14 @@ function renderCustomThemesList() {
           el("div", { className: "custom-item-title" }, [t.name]),
           el("div", { className: "theme-card-meta" }, [
             el("span", { className: "pill" }, [t.colorScheme]),
-            t.sourceUrl ? el("span", { className: "pill pill-accent" }, ["URL source"]) : null,
+            t.githubSource || t.sourceUrl ? el("span", { className: "pill pill-accent" }, ["Linked source"]) : null,
             t.warnings.length > 0 ? el("span", { className: "pill pill-warning" }, [`${t.warnings.length} warning(s)`]) : null,
           ]),
           t.warnings.length > 0
             ? el("div", { className: "custom-item-warnings" }, [t.warnings.join(" ")])
             : null,
         ]),
-        el("div", { className: "row-actions" }, [applyBtn, refreshBtn, editBtn, downloadBtn, deleteBtn]),
+        el("div", { className: "row-actions" }, [applyBtn, editBtn, downloadBtn, deleteBtn]),
       ])
     })
   )
@@ -623,9 +605,141 @@ function renderAll() {
   renderHeaderStatus()
   renderThemesSection()
   renderCustomThemesList()
+  renderLinkedThemeSources()
   renderPersonalizeSection()
   void renderInstancesSection()
   renderAboutSection()
+}
+
+let checkAddOnUpdates: (manual: boolean) => Promise<void>
+
+function setupUpdates() {
+  const browserApi = getBrowser()
+  const checkButton = document.querySelector<HTMLButtonElement>("#check-updates")!
+  const installLink = document.querySelector<HTMLAnchorElement>("#install-update")!
+  const status = document.getElementById("update-status")!
+  const installed = browserApi.runtime.getManifest().version
+
+  async function check(manual: boolean) {
+    if (checkButton.disabled) return
+    checkButton.disabled = true
+    if (manual) status.textContent = "Checking GitHub…"
+    try {
+      const storage = await browserApi.storage.local.get(updateCacheKey).catch(() => ({} as Record<string, unknown>))
+      let update = manual ? undefined : readUpdateCache(storage[updateCacheKey], installed, Date.now())
+      if (update === undefined) {
+        update = await fetchUpdate(installed)
+        await browserApi.storage.local.set({
+          [updateCacheKey]: { installed, checkedAt: Date.now(), update },
+        }).catch(() => undefined)
+      }
+      installLink.classList.toggle("hidden", !update)
+      if (update) {
+        installLink.href = update.url
+        installLink.textContent = `Open ${update.version} on GitHub`
+      } else {
+        installLink.removeAttribute("href")
+      }
+      status.textContent = update ? `Update ${update.version} available` : manual ? "You’re up to date" : ""
+    } catch {
+      if (manual) status.textContent = "GitHub is unavailable. Try again."
+    } finally {
+      checkButton.disabled = false
+    }
+  }
+
+  checkButton.addEventListener("click", () => void check(true))
+  checkAddOnUpdates = check
+}
+
+const refreshingThemes = new Set<string>()
+
+function renderLinkedThemeSources() {
+  const list = document.getElementById("linked-themes-list")!
+  const themes = Object.values(state.customThemes).filter(theme => theme.githubSource || theme.sourceUrl)
+  clearAndAppend(list, themes.length ? themes.map(theme => {
+    const source = theme.githubSource
+    const refresh = el("button", {
+      type: "button", className: "btn btn-secondary btn-sm", disabled: refreshingThemes.has(theme.id),
+    }, [refreshingThemes.has(theme.id) ? "Checking…" : source ? "Update from GitHub" : "Refresh URL"])
+    refresh.addEventListener("click", () => void refreshLinkedTheme(theme))
+    return el("div", { className: "custom-item" }, [
+      el("div", { className: "custom-item-info" }, [
+        el("div", { className: "custom-item-title" }, [theme.name]),
+        el("div", { className: "helper-text" }, [
+          source ? `${source.repository} · ${source.path} · ${source.tag}` : theme.sourceUrl,
+        ]),
+      ]),
+      refresh,
+    ])
+  }) : [el("p", { className: "helper-text" }, ["No linked themes yet."])])
+}
+
+async function refreshLinkedTheme(theme: CustomTheme) {
+  if (refreshingThemes.has(theme.id)) return
+  refreshingThemes.add(theme.id)
+  renderLinkedThemeSources()
+  try {
+    const next = theme.githubSource ? await fetchGitHubTheme(theme.githubSource) : (await fetchThemeFromUrl(theme.sourceUrl!)).theme
+    if (!next) {
+      showToast(`"${theme.name}" is up to date.`, "info")
+      return
+    }
+    let saved = false
+    await applyStateChange(draft => {
+      const current = draft.customThemes[theme.id]
+      if (!current || current.css !== theme.css || current.updatedAt !== theme.updatedAt) return
+      draft.customThemes[theme.id] = {
+        ...next,
+        id: current.id,
+        name: current.name,
+        importedAt: current.importedAt,
+        updatedAt: new Date().toISOString(),
+      }
+      saved = true
+    })
+    if (saved) showToast(`Updated "${theme.name}".`, "success")
+    else showToast("The theme changed while updating. Check its current settings and try again.", "info")
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error), "error")
+  } finally {
+    refreshingThemes.delete(theme.id)
+    renderLinkedThemeSources()
+  }
+}
+
+function wireThemeLinks() {
+  const form = document.querySelector<HTMLFormElement>("#link-theme-form")!
+  const repository = document.querySelector<HTMLInputElement>("#theme-repository")!
+  const path = document.querySelector<HTMLInputElement>("#theme-css-path")!
+  const status = document.getElementById("link-theme-status")!
+  const submit = form.querySelector<HTMLButtonElement>("button")!
+  form.addEventListener("submit", async event => {
+    event.preventDefault()
+    if (submit.disabled) return
+    submit.disabled = true
+    status.textContent = "Checking the latest GitHub release…"
+    try {
+      const reference = parseGitHubThemeReference(repository.value, path.value)
+      const imported = await fetchGitHubTheme(reference)
+      if (!imported) return
+      await applyStateChange(draft => {
+        const themes = Object.values(draft.customThemes)
+        if (themes.some(theme =>
+          theme.githubSource?.repository === reference.repository && theme.githubSource.path === reference.path
+        )) throw new Error("This theme source is already linked. Use its update button.")
+        let id = imported.id
+        while (draft.customThemes[id]) id = `${imported.id}-${crypto.randomUUID()}`
+        draft.customThemes[id] = { ...imported, id }
+      })
+      status.textContent = `Imported "${imported.name}" from ${imported.githubSource?.tag}. Select it in Themes Gallery.`
+      form.reset()
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : String(error)
+    } finally {
+      submit.disabled = false
+    }
+  })
 }
 
 function switchSection(sectionId: string) {
@@ -636,6 +750,7 @@ function switchSection(sectionId: string) {
     sec.classList.toggle("hidden", sec.id !== `section-${sectionId}`)
   })
   pageTitleEl.textContent = SECTION_TITLES[sectionId] || "Dashboard"
+  if (sectionId === "updates") void checkAddOnUpdates(false)
   window.scrollTo({ top: 0 })
 }
 
@@ -1011,6 +1126,8 @@ async function init() {
   const [loadedState, loadedManifest] = await Promise.all([loadState(), loadBundledManifest()])
   state = loadedState
   manifest = loadedManifest
+  setupUpdates()
+  wireThemeLinks()
   wireEvents()
   renderAll()
 }

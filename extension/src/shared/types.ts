@@ -44,6 +44,12 @@ export interface BundledThemeManifest {
   autoPresets: AutoThemePreset[]
 }
 
+export interface GitHubThemeSource {
+  repository: string
+  path: string
+  tag: string
+}
+
 export interface CustomTheme {
   id: string
   name: string
@@ -51,6 +57,7 @@ export interface CustomTheme {
   css: string
   swatches: ThemeSwatches
   sourceUrl?: string
+  githubSource?: GitHubThemeSource
   importedAt: string
   updatedAt?: string
   warnings: string[]

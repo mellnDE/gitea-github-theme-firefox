@@ -20,11 +20,12 @@ A Manifest V3 Firefox browser extension that brings the full suite of [`lutinglt
   - Non-destructively disables Gitea's native `<link rel="stylesheet" href*="theme-">` starting at `document_start` with a synchronous paint cache to eliminate flashing during navigation.
   - Switching themes, toggling Auto Light/Dark, or dragging sliders updates **all open Gitea tabs live without reloading**.
   - Disabling the add-on restores Gitea's original theme cleanly.
-- **Compact Toolbar Popup & 5-Section Personalization Dashboard:**
+- **Toolbar Popup and Add-on Dashboard**
   - **Themes Gallery:** Visual 4-color swatch previews, series filters, search, and free **Auto Light + Dark pairing** (mix any bundled or custom imported themes).
-  - **3rd-Party Gitea Theme Importer:** Import external Gitea `.css` themes via **Multi-File Drag & Drop**, **Raw CSS Paste**, or **URL Import** (with manual "Refresh from URL"). Automatically reads `gitea-theme-meta-info`, infers Light/Dark scheme, extracts preview swatches, resolves sibling `@import`s in multi-file batches, and warns on unresolved `@import`s.
+  - **3rd-Party Gitea Theme Importer:** Import external Gitea `.css` themes via **Multi-File Drag & Drop**, **Raw CSS Paste**, or **URL Import** (refreshable in **Updates**). Automatically reads `gitea-theme-meta-info`, infers Light/Dark scheme, extracts preview swatches, resolves sibling `@import`s in multi-file batches, and warns on unresolved `@import`s.
   - **Personalization & Layout:** All 8 upstream `--custom-*` layout sliders (branch/clone/user menu widths & explore/user/org column counts) with presets, plus **universal overrides** that work across both bundled and imported themes: custom Accent/Primary color (with full computed Gitea tonal & alpha ramp), border radius, UI & code fonts (`--fonts-override` / `--fonts-monospace`), and a Custom CSS snippet editor.
   - **Gitea Instances (Custom Domains):** Active on `https://gitea.com/*` out of the box. Add any self-hosted Gitea / Forgejo instance using Firefox's privacy-friendly **optional host permissions**, with per-site enable toggles and per-site theme overrides.
+  - **Updates:** Check for signed add-on releases and refresh linked theme sources independently.
   - **Backup & Restore:** Export and import your complete configuration and imported themes as JSON.
 - **Privacy First (AMO-Compliant):**
   - Zero analytics, zero telemetry, zero remote script execution (`data_collection_permissions: { required: ["none"] }`).
@@ -60,9 +61,15 @@ Standard Release Firefox requires add-ons to be cryptographically signed by Mozi
 
 ## Updating from GitHub
 
-Install a signed XPI from [GitHub Releases](https://github.com/mellnDE/gitea-github-theme-firefox/releases) once to enable the update feed. Firefox checks the feed according to your add-on update settings. The add-on popup also shows newer signed GitHub releases and links to the release assets. To install the update manually, select its signed XPI on GitHub and confirm the installation in Firefox.
+Install a signed XPI from [GitHub Releases](https://github.com/mellnDE/gitea-github-theme-firefox/releases) once to enable the update feed. Firefox checks the feed according to your add-on update settings. Open **Add-on Dashboard → Updates** to check for newer signed GitHub releases and open the release assets. To install the update manually, select its signed XPI on GitHub and confirm the installation in Firefox.
 
 ---
+
+### Linked theme sources
+
+In **Add-on Dashboard → Updates**, enter the URL of a public GitHub repository and the path of a concrete light or dark CSS file. The add-on imports the file from the latest published stable release tag, including relative CSS imports from that tag. Select **Update from GitHub** to check for a new release and update the linked theme. The theme keeps its identity so active selections and light/dark pairings keep working.
+
+For [lsd-techno/gitea-theme](https://github.com/lsd-techno/gitea-theme), enter `theme-arc-green-updated.css` for the dark theme. Link additional repositories or CSS files the same way. The repository must publish a release with the CSS committed at its tag. Themes already imported from raw URLs can be refreshed from the same **Updates** page.
 
 ## Opening a Repository in GitGud
 
@@ -86,10 +93,10 @@ gitea-theme-meta-info {
 In the add-on Dashboard under **Import Themes**, you can:
 1. **Drag & Drop one or multiple `.css` files** (e.g., from [`catppuccin/gitea`](https://github.com/catppuccin/gitea) or other Gitea theme releases). If you drop a Light file, a Dark file, and an `auto` wrapper together, the importer automatically pairs them!
 2. **Paste raw CSS** directly into the paste editor.
-3. **Import from a raw HTTPS URL** (such as a `raw.githubusercontent.com` CSS link) — the CSS is fetched once and stored locally, with a manual **Refresh from URL** button on the theme card.
+3. **Import from a raw HTTPS URL** (such as a `raw.githubusercontent.com` CSS link) — the CSS is fetched once and stored locally, with a manual **Refresh URL** button in **Updates**.
 
 > **Notes on Gitea Theme Compatibility:**
-> - **Relative `@import`:** Standalone CSS files work immediately. If an imported theme uses relative `@import "./other.css"`, drop both files together in the multi-file uploader or pair Light & Dark themes directly in the Dashboard's Auto mode. External remote `@import url(https://...)` rules are stripped during import for offline reliability and security.
+> - **Relative `@import`:** Standalone CSS files work immediately. If an imported theme uses relative `@import "./other.css"`, drop the files together in the multi-file uploader or link a concrete CSS file under **Updates** to resolve imports from the same GitHub release. External remote `@import url(https://...)` rules are stripped during import for offline reliability and security.
 > - **Server-side Go templates (`.tmpl`):** Optional `.tmpl` server templates shipped by some Gitea themes modify server-rendered HTML and cannot be replaced by a CSS-only browser extension. All CSS styling works standalone.
 
 ---
@@ -164,7 +171,7 @@ npm --prefix extension run lint
 │   │   ├── content.ts        # Zero-FOUC document_start injector & live hot-swapper
 │   │   ├── shared/           # Storage schema, theme parser, override CSS generator, DOM engine
 │   │   ├── popup/            # Compact toolbar popup UI
-│   │   └── options/          # Full 5-section Personalization Dashboard UI
+│   │   └── options/          # Add-on Dashboard UI
 │   └── tests/                # Vitest + jsdom test suite
 ├── .github/workflows/
 │   ├── addon-ci.yml          # Automated build, tests, web-ext lint & .xpi artifacts

@@ -158,20 +158,22 @@ export function extractSwatches(vars: Map<string, string>, scheme: ColorScheme):
 
 interface ParsedImport {
   fullMatch: string
+  index: number
   target: string
   media: string
   isRemote: boolean
 }
 
-function parseImports(css: string): ParsedImport[] {
+export function parseImports(css: string): ParsedImport[] {
   const results: ParsedImport[] = []
-  const re = /@import\s+(?:url\(\s*["']?([^"')]+)["']?\s*\)|["']([^"']+)["'])([^;]*);/gi
+  const re = /\/\*[\s\S]*?\*\/|@import\s+(?:url\(\s*["']?([^"')]+)["']?\s*\)|["']([^"']+)["'])([^;]*);/gi
   let match: RegExpExecArray | null
   while ((match = re.exec(css)) !== null) {
+    if (match[0].startsWith("/*")) continue
     const target = (match[1] || match[2] || "").trim()
     const media = (match[3] || "").trim()
     const isRemote = /^(?:https?:)?\/\//i.test(target)
-    results.push({ fullMatch: match[0], target, media, isRemote })
+    results.push({ fullMatch: match[0], index: match.index, target, media, isRemote })
   }
   return results
 }
@@ -356,43 +358,25 @@ export async function fetchThemeFromUrl(
     throw new Error("Only https:// URLs are allowed for remote theme imports.")
   }
 
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 15_000)
-
-  let response: Response
-  try {
-    response = await fetch(parsedUrl.toString(), {
-      signal: controller.signal,
-      cache: "no-store",
-    })
-  } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") {
-      throw new Error("Timed out after 15 seconds while downloading the theme CSS.")
-    }
-    throw new Error(
-      "Could not fetch that URL (network or CORS restriction). Try downloading the .css file and uploading or pasting it instead."
-    )
-  } finally {
-    clearTimeout(timer)
-  }
-
-  if (!response.ok) {
-    throw new Error(`Server returned HTTP ${response.status} while fetching theme CSS.`)
-  }
-
-  const content = await response.text()
-  if (content.length === 0) {
-    throw new Error("The URL returned an empty response.")
-  }
-  if (content.length > MAX_THEME_CSS_BYTES) {
-    throw new Error("Theme CSS exceeds the 2 MB maximum size limit.")
-  }
-  if (/^\s*(?:<!doctype\s+html|<html[\s>])/i.test(content)) {
-    throw new Error("The URL returned an HTML page instead of a CSS file. Use the raw CSS file URL.")
-  }
-
+  const content = await downloadThemeCss(parsedUrl, AbortSignal.timeout(15_000))
   const fallbackName = basename(parsedUrl.pathname) || parsedUrl.hostname
   const result = createCustomThemeFromCss(content, fallbackName, parsedUrl.toString())
   result.theme.updatedAt = new Date().toISOString()
   return result
+}
+
+export async function downloadThemeCss(url: URL, signal: AbortSignal): Promise<string> {
+  const response = await fetch(url.href, { signal, cache: "no-store", credentials: "omit" }).catch(() => {
+    if (signal.aborted) throw new Error("Timed out while downloading theme CSS.")
+    throw new Error("Could not fetch the CSS URL. Check network access and whether the server allows cross-origin requests.")
+  })
+  if (!response.ok) throw new Error(`Theme CSS request returned HTTP ${response.status} for ${url.pathname}.`)
+
+  const content = await response.text()
+  if (!content.trim()) throw new Error("The URL returned an empty response.")
+  if (content.length > MAX_THEME_CSS_BYTES) throw new Error("Theme CSS exceeds the 2 MB size limit.")
+  if (/^\s*(?:<!doctype\s+html|<html[\s>])/i.test(content)) {
+    throw new Error("The URL returned HTML. Enter the path to a raw CSS file.")
+  }
+  return content
 }
