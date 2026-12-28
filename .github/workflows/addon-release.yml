@@ -11,9 +11,15 @@ on:
         required: false
         type: string
         default: ""
+      build_run_id:
+        description: "Optional successful Firefox Add-on CI run for the existing release tag"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
@@ -29,7 +35,38 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Verify the CI package comes from the release tag
+        if: inputs.build_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" == addon-v* && "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+          git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG"
+          release_commit="$(git rev-parse 'FETCH_HEAD^{commit}')"
+          workflow_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/addon-ci.yml" --jq .id)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" |
+            jq -e --arg sha "$release_commit" --arg workflow "$workflow_id"               '.conclusion == "success" and .head_sha == $sha and (.workflow_id | tostring) == $workflow' > /dev/null
+
+      - name: Download the tested CI package
+        if: inputs.build_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: gitea-github-theme-firefox
+          path: extension/artifacts
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Unpack the tested CI package for signing
+        if: inputs.build_run_id != ''
+        run: |
+          version="$(node -p "require('./extension/manifest.json').version")"
+          unzip -q "extension/artifacts/gitea-github-theme-firefox-${version}.xpi" -d extension/dist
+
       - name: Install & build upstream Gitea themes
+        if: inputs.build_run_id == ''
         run: |
           bun install
           bun run build
@@ -41,19 +78,21 @@ jobs:
         run: npm --prefix extension run test
 
       - name: Build extension
+        if: inputs.build_run_id == ''
         run: npm --prefix extension run build
 
       - name: Typecheck & web-ext lint
         run: npm --prefix extension run lint
 
       - name: Package .xpi & .zip
+        if: inputs.build_run_id == ''
         run: npm --prefix extension run pack
 
       - name: Sign Firefox Add-on via Mozilla AMO
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: npm --prefix extension run sign
+        run: node extension/scripts/sign-addon.mjs
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/addon-v') || inputs.release_tag != ''
