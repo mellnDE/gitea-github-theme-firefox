@@ -16,13 +16,38 @@ on:
         required: false
         type: string
         default: ""
+      inspect_version:
+        description: "Check the Mozilla submission status for a version without signing or publishing"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
   actions: read
 
 jobs:
+  inspect:
+    if: inputs.inspect_version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install extension dependencies
+        run: npm --prefix extension ci || npm --prefix extension install
+      - name: Check Mozilla submission status
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          AMO_VERSION: ${{ inputs.inspect_version }}
+        run: node extension/scripts/inspect-amo.mjs
+
   release:
+    if: inputs.inspect_version == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
