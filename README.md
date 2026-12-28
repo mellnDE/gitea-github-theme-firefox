@@ -60,7 +60,7 @@ Standard Release Firefox requires add-ons to be cryptographically signed by Mozi
 
 ## Opening a Repository in GitGud
 
-Install a [GitGud Canary build](https://github.com/mellnDE/gitgud/releases/tag/canary) that supports repository import links. On a Gitea repository page, choose **Code → Open with GitGud** and allow Firefox to open the desktop app. On Linux, launch GitGud once after installation to register the link.
+Install a [GitGud Canary build](https://github.com/mellnDE/gitgud/releases) that supports repository import links. On a Gitea repository page, choose **Code → Open with GitGud** and allow Firefox to open the desktop app. On Linux, launch GitGud once after installation to register the link.
 
 Review the destination and remote URLs, then choose **Clone & Track**. GitGud defaults to HTTPS for cloning and fetching and SSH for pushing when Gitea advertises both URLs. If Gitea only advertises one transport, GitGud uses it for both. Access to private repositories uses the credentials configured for your local Git installation.
 
