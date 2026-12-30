@@ -51,6 +51,7 @@ export function createDefaultState(): ExtensionState {
   return {
     schemaVersion: 1,
     enabled: true,
+    experimentalGithubTheme: false,
     mode: "auto",
     activeThemeId: DEFAULT_DARK_THEME_ID,
     autoLightThemeId: DEFAULT_LIGHT_THEME_ID,
@@ -212,6 +213,7 @@ export function mergeWithDefaults(raw: unknown): ExtensionState {
   return {
     schemaVersion: 1,
     enabled: typeof obj.enabled === "boolean" ? obj.enabled : defaults.enabled,
+    experimentalGithubTheme: obj.experimentalGithubTheme === true,
     mode: asMode(obj.mode, defaults.mode),
     activeThemeId: asString(obj.activeThemeId, defaults.activeThemeId) || defaults.activeThemeId,
     autoLightThemeId: asString(obj.autoLightThemeId, defaults.autoLightThemeId) || defaults.autoLightThemeId,

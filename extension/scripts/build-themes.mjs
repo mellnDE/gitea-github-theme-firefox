@@ -179,6 +179,18 @@ function main() {
 
     fs.writeFileSync(path.join(outThemesDir, fileName), css, "utf8")
 
+    // Temporary compatibility mode: retain Gitea’s layout and overlay the bundled GitHub palette.
+    let experimentalFile
+    if (id.startsWith("theme-github-") && series !== "gitea" && series !== "catppuccin") {
+      const rootBlock = css.match(/(?:^|})\s*:root\s*\{([^{}]*)\}/)?.[1] ?? ""
+      const colors = [...extractVars(rootBlock + "}").entries()]
+        .filter(([name]) => name.startsWith("--color-"))
+        .map(([name, value]) => `  ${name}: ${value};`)
+      if (colors.length === 0) throw new Error(`No palette found in ${fileName}`)
+      experimentalFile = `experimental-${fileName}`
+      fs.writeFileSync(path.join(outThemesDir, experimentalFile), `:root {\n${colors.join("\n")}\n}\n`, "utf8")
+    }
+
     themes.push({
       id,
       name: meta.displayName || prettifyId(id),
@@ -186,6 +198,7 @@ function main() {
       colorScheme,
       ...(meta.colorblindType ? { colorblindType: meta.colorblindType } : {}),
       file: fileName,
+      ...(experimentalFile ? { experimentalFile } : {}),
       swatches: { body, surface, nav, primary, text },
     })
   }

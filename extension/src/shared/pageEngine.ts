@@ -13,6 +13,7 @@ export interface ThemePayload {
   colorScheme: ColorScheme
   themeCss: string
   overrideCss: string
+  keepNativeTheme?: boolean
 }
 
 const GITEA_THEME_LINK_RE = /(?:^|\/)(?:assets\/)?css\/theme-[^/?#]+\.css(?:[?#]|$)/i
@@ -63,6 +64,14 @@ export function placeManagedStyles(doc: Document, themeStyle: HTMLStyleElement, 
   }
 }
 
+function restoreNativeThemeName(root: HTMLElement): void {
+  if (!root.hasAttribute(ORIGINAL_THEME_ATTR)) return
+  const original = root.getAttribute(ORIGINAL_THEME_ATTR)
+  if (original) root.setAttribute("data-theme", original)
+  else root.removeAttribute("data-theme")
+  root.removeAttribute(ORIGINAL_THEME_ATTR)
+}
+
 export function applyThemePayload(doc: Document, payload: ThemePayload | null): void {
   const root = doc.documentElement
   if (!root) return
@@ -72,25 +81,23 @@ export function applyThemePayload(doc: Document, payload: ThemePayload | null): 
     doc.getElementById(OVERRIDE_STYLE_ID)?.remove()
     syncNativeThemeLinks(doc, false)
 
-    if (root.hasAttribute(ORIGINAL_THEME_ATTR)) {
-      const original = root.getAttribute(ORIGINAL_THEME_ATTR) || ""
-      if (original) root.setAttribute("data-theme", original)
-      else root.removeAttribute("data-theme")
-      root.removeAttribute(ORIGINAL_THEME_ATTR)
-    }
+    restoreNativeThemeName(root)
     if (root.style.colorScheme) {
       root.style.colorScheme = ""
     }
     return
   }
 
-  syncNativeThemeLinks(doc, true)
+  syncNativeThemeLinks(doc, !payload.keepNativeTheme)
 
-  if (!root.hasAttribute(ORIGINAL_THEME_ATTR)) {
-    root.setAttribute(ORIGINAL_THEME_ATTR, root.getAttribute("data-theme") || "")
+  if (payload.keepNativeTheme) {
+    restoreNativeThemeName(root)
+  } else {
+    if (!root.hasAttribute(ORIGINAL_THEME_ATTR)) {
+      root.setAttribute(ORIGINAL_THEME_ATTR, root.getAttribute("data-theme") || "")
+    }
+    root.setAttribute("data-theme", payload.themeId.replace(/^theme-/, ""))
   }
-  const cleanThemeName = payload.themeId.replace(/^theme-/, "")
-  root.setAttribute("data-theme", cleanThemeName)
   root.style.colorScheme = payload.colorScheme
 
   const themeStyle = getOrCreateStyle(doc, THEME_STYLE_ID)

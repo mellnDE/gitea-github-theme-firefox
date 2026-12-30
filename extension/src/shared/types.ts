@@ -24,6 +24,7 @@ export interface BundledThemeMeta {
   colorScheme: ColorScheme
   colorblindType?: string
   file: string
+  experimentalFile?: string
   swatches: ThemeSwatches
 }
 
@@ -99,6 +100,7 @@ export interface SiteRule {
 export interface ExtensionState {
   schemaVersion: 1
   enabled: boolean
+  experimentalGithubTheme: boolean
   mode: ThemeMode
   activeThemeId: string
   autoLightThemeId: string

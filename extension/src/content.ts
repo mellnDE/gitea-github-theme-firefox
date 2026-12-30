@@ -20,20 +20,17 @@ import { getBrowser } from "./shared/webext"
 const FAST_PAINT_KEY = "__ggt_fast_paint_v1__"
 const MAX_FAST_PAINT_CHARS = 300_000
 
-interface FastPaintCache {
-  themeId: string
-  colorScheme: ColorScheme
-  themeCss: string
-  overrideCss: string
-}
-
 const ggtWindow = window as unknown as { __ggtInitialized?: boolean }
 
 if (!ggtWindow.__ggtInitialized) {
   ggtWindow.__ggtInitialized = true
   installGitGudLinks(document)
 
-  let isThemeActive = false
+  let activePayload: ThemePayload | null = null
+  const apply = (payload: ThemePayload | null) => {
+    applyThemePayload(document, payload)
+    activePayload = payload
+  }
   let pendingRefresh = false
   let refreshInFlight = false
   let observerScheduled = false
@@ -42,19 +39,19 @@ if (!ggtWindow.__ggtInitialized) {
   try {
     const rawCache = window.sessionStorage.getItem(FAST_PAINT_KEY)
     if (rawCache) {
-      const parsed = JSON.parse(rawCache) as Partial<FastPaintCache>
+      const parsed = JSON.parse(rawCache) as Partial<ThemePayload>
       if (
         typeof parsed.themeId === "string" &&
         (parsed.colorScheme === "dark" || parsed.colorScheme === "light") &&
         typeof parsed.themeCss === "string" &&
         typeof parsed.overrideCss === "string"
       ) {
-        isThemeActive = true
-        applyThemePayload(document, {
+        apply({
           themeId: parsed.themeId,
           colorScheme: parsed.colorScheme,
           themeCss: parsed.themeCss,
           overrideCss: parsed.overrideCss,
+          keepNativeTheme: parsed.keepNativeTheme === true,
         })
       }
     }
@@ -62,11 +59,11 @@ if (!ggtWindow.__ggtInitialized) {
     // Ignore storage access or malformed cache errors.
   }
 
-  // 2. Keep native theme stylesheets disabled and our managed <style> nodes last in <head>.
+  // 2. Keep native theme links in sync and managed styles last in <head>.
   const reconcileHead = () => {
     observerScheduled = false
-    if (!isThemeActive) return
-    syncNativeThemeLinks(document, true)
+    if (!activePayload) return
+    syncNativeThemeLinks(document, !activePayload.keepNativeTheme)
     const themeStyle = document.getElementById(THEME_STYLE_ID)
     const overrideStyle = document.getElementById(OVERRIDE_STYLE_ID)
     if (
@@ -80,7 +77,7 @@ if (!ggtWindow.__ggtInitialized) {
   }
 
   const observer = new MutationObserver(mutations => {
-    if (!isThemeActive || observerScheduled) return
+    if (!activePayload || observerScheduled) return
     let needsReconcile = false
     for (const m of mutations) {
       for (const node of m.addedNodes) {
@@ -148,20 +145,19 @@ if (!ggtWindow.__ggtInitialized) {
       )
 
       if (!resolution.active) {
-        isThemeActive = false
-        applyThemePayload(document, null)
+        apply(null)
         saveFastPaint(null)
         return
       }
 
       let themeCss = ""
+      let keepNativeTheme = false
       let colorScheme: ColorScheme = prefersDark ? "dark" : "light"
 
       if (resolution.source === "custom") {
         const custom = state.customThemes[resolution.themeId]
         if (!custom) {
-          isThemeActive = false
-          applyThemePayload(document, null)
+          apply(null)
           saveFastPaint(null)
           return
         }
@@ -170,12 +166,13 @@ if (!ggtWindow.__ggtInitialized) {
       } else {
         const meta = bundledById.get(resolution.themeId)
         if (!meta) {
-          isThemeActive = false
-          applyThemePayload(document, null)
+          apply(null)
           saveFastPaint(null)
           return
         }
-        themeCss = await loadBundledThemeCss(meta.file)
+        const experimentalFile = state.experimentalGithubTheme ? meta.experimentalFile : undefined
+        keepNativeTheme = Boolean(experimentalFile)
+        themeCss = await loadBundledThemeCss(experimentalFile ?? meta.file)
         colorScheme = meta.colorScheme
       }
 
@@ -185,9 +182,9 @@ if (!ggtWindow.__ggtInitialized) {
         colorScheme,
         themeCss,
         overrideCss,
+        keepNativeTheme,
       }
-      isThemeActive = true
-      applyThemePayload(document, payload)
+      apply(payload)
       saveFastPaint(payload)
     } catch (err) {
       console.error("[Gitea GitHub Theme] Failed to apply theme:", err)

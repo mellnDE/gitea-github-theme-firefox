@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import {
   createDefaultState,
   exportBackupJson,
+  mergeWithDefaults,
   normalizeInstanceOrigin,
   parseBackupJson,
   resolveEffectiveThemeForHost,
@@ -11,6 +12,15 @@ import {
 
 describe("storage", () => {
   const bundled = new Set(["theme-github-light", "theme-github-dark", "theme-github-catppuccin-mocha"])
+
+  it("defaults the experimental theme to off and preserves it in backups", () => {
+    expect(createDefaultState().experimentalGithubTheme).toBe(false)
+    expect(mergeWithDefaults({}).experimentalGithubTheme).toBe(false)
+    expect(mergeWithDefaults({ experimentalGithubTheme: "true" }).experimentalGithubTheme).toBe(false)
+
+    const state = { ...createDefaultState(), experimentalGithubTheme: true }
+    expect(parseBackupJson(exportBackupJson(state))).toEqual(state)
+  })
 
   it("resolves auto mode using prefersDark and falls back when custom theme is missing", () => {
     const state = createDefaultState()

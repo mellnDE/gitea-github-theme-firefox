@@ -56,6 +56,7 @@ let editingThemeId: string | null = null
 const pageTitleEl = document.getElementById("page-title") as HTMLElement
 const activeThemePill = document.getElementById("active-theme-pill") as HTMLElement
 const masterToggle = document.getElementById("master-toggle") as HTMLInputElement
+const experimentalGithubToggle = document.getElementById("experimental-github-toggle") as HTMLInputElement
 const toastContainer = document.getElementById("toast-container") as HTMLElement
 
 function showToast(message: string, kind: "info" | "success" | "error" = "info") {
@@ -117,6 +118,7 @@ function applyStateChange(updater: (draft: ExtensionState) => void): Promise<voi
 
 function renderHeaderStatus() {
   masterToggle.checked = state.enabled
+  experimentalGithubToggle.checked = state.experimentalGithubTheme
   if (!state.enabled) {
     activeThemePill.textContent = "Disabled (native Gitea theme)"
     activeThemePill.className = "pill"
@@ -819,6 +821,13 @@ async function handleCssFiles(fileList: FileList | File[]) {
 function wireEvents() {
   document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach(btn => {
     btn.addEventListener("click", () => switchSection(btn.dataset.section || "themes"))
+  })
+
+  experimentalGithubToggle.addEventListener("change", () => {
+    const checked = experimentalGithubToggle.checked
+    void applyStateChange(draft => {
+      draft.experimentalGithubTheme = checked
+    })
   })
 
   masterToggle.addEventListener("change", () => {
