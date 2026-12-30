@@ -66,7 +66,7 @@ describe("storage", () => {
     expect(normalizeInstanceOrigin("http://localhost:3000/org/repo")).toEqual({
       hostname: "localhost",
       origin: "http://localhost:3000",
-      matchPattern: "http://localhost:3000/*",
+      matchPattern: "http://localhost/*",
     })
     expect(normalizeInstanceOrigin("javascript:alert(1)")).toBeNull()
     expect(normalizeInstanceOrigin("file:///etc/passwd")).toBeNull()

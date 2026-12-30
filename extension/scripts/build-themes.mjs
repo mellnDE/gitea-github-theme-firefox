@@ -4,6 +4,7 @@
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
+import os from "node:os"
 import { fileURLToPath } from "node:url"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -47,6 +48,31 @@ function ensureUpstreamDist() {
     throw new Error(`Upstream build failed with exit code ${result.status ?? "unknown"}`)
   }
   return fs.readdirSync(upstreamDist).filter(f => f.startsWith("theme-") && f.endsWith(".css"))
+}
+
+// Build the opt-in styles in isolation while the Gitea 29 adaptation is unmerged upstream.
+function buildExperimentalThemes() {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "gitea-29-theme-"))
+  try {
+    for (const name of ["src", "assets", "package.json", "tsconfig.json", "vite.config.ts"]) {
+      fs.cpSync(path.join(repoRoot, name), path.join(tempDir, name), { recursive: true })
+    }
+    fs.symlinkSync(path.join(repoRoot, "node_modules"), path.join(tempDir, "node_modules"), "junction")
+
+    const patches = ["gitea-29-layout.patch", "gitea-29-heatmap.patch"]
+      .map(file => path.join(extRoot, "upstream", file))
+    const patched = spawnSync("git", ["apply", "-p0", ...patches], { cwd: tempDir, stdio: "inherit" })
+    if (patched.status !== 0) throw new Error("Could not apply the Gitea 29 upstream patches.")
+
+    const built = spawnSync("bun", ["run", "build"], { cwd: tempDir, stdio: "inherit" })
+    if (built.status !== 0) throw new Error("Could not build the experimental Gitea 29 themes.")
+
+    const dist = path.join(tempDir, "dist")
+    return new Map(fs.readdirSync(dist).filter(file => file.endsWith(".css"))
+      .map(file => [file, fs.readFileSync(path.join(dist, file), "utf8")]))
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true })
+  }
 }
 
 function unquote(value) {
@@ -126,6 +152,7 @@ function prettifyId(id) {
 
 function main() {
   const cssFiles = ensureUpstreamDist().sort()
+  const experimentalThemes = buildExperimentalThemes()
   const upstreamPkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"))
 
   fs.rmSync(outThemesDir, { recursive: true, force: true })
@@ -179,16 +206,12 @@ function main() {
 
     fs.writeFileSync(path.join(outThemesDir, fileName), css, "utf8")
 
-    // Temporary compatibility mode: retain Gitea’s layout and overlay the bundled GitHub palette.
     let experimentalFile
     if (id.startsWith("theme-github-") && series !== "gitea" && series !== "catppuccin") {
-      const rootBlock = css.match(/(?:^|})\s*:root\s*\{([^{}]*)\}/)?.[1] ?? ""
-      const colors = [...extractVars(rootBlock + "}").entries()]
-        .filter(([name]) => name.startsWith("--color-"))
-        .map(([name, value]) => `  ${name}: ${value};`)
-      if (colors.length === 0) throw new Error(`No palette found in ${fileName}`)
+      const experimentalCss = experimentalThemes.get(fileName)
+      if (!experimentalCss) throw new Error(`Missing experimental theme for ${fileName}`)
       experimentalFile = `experimental-${fileName}`
-      fs.writeFileSync(path.join(outThemesDir, experimentalFile), `:root {\n${colors.join("\n")}\n}\n`, "utf8")
+      fs.writeFileSync(path.join(outThemesDir, experimentalFile), experimentalCss, "utf8")
     }
 
     themes.push({

@@ -53,7 +53,7 @@ A Manifest V3 Firefox browser extension that brings the full suite of [`lutinglt
 
 ### Experimental theme for Gitea 29
 
-If the bundled GitHub theme causes layout issues after upgrading to Gitea 29, enable **Experimental Gitea 29 theme** under **Add-on Dashboard → Themes Gallery**. This temporary switch applies to bundled GitHub variants on enabled instances. It keeps your selected light and dark palettes and uses Gitea’s native layout. Turn the switch off to return to the full GitHub styling.
+If the bundled GitHub theme causes layout issues after upgrading to Gitea 29, enable **Experimental Gitea 29 theme** under **Add-on Dashboard → Themes Gallery**. This temporary switch applies to bundled GitHub variants on enabled instances. It keeps your selected light and dark palettes and uses the upstream GitHub layout adapted for Gitea 29. Turn the switch off to return to the standard bundled theme.
 
 ### Signed Releases (Mozilla AMO)
 Standard Release Firefox requires add-ons to be cryptographically signed by Mozilla. To sign an unlisted `.xpi` locally or automatically in [`.github/workflows/addon-release.yml`](./.github/workflows/addon-release.yml):

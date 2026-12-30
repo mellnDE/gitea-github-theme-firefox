@@ -117,7 +117,7 @@ export function normalizeInstanceOrigin(
   return {
     hostname,
     origin,
-    matchPattern: `${origin}/*`,
+    matchPattern: `${parsed.protocol}//${hostname}/*`,
   }
 }
 

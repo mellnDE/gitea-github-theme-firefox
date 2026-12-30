@@ -61,12 +61,13 @@ export interface BrowserApi {
         persistAcrossSessions?: boolean
       }>
     ): Promise<void>
+    updateContentScripts(scripts: Array<{ id: string; matches: string[] }>): Promise<void>
     unregisterContentScripts(filter?: { ids?: string[] }): Promise<void>
     getRegisteredContentScripts(filter?: { ids?: string[] }): Promise<Array<{ id: string; matches?: string[] }>>
     executeScript(injection: { target: { tabId: number }; files: string[] }): Promise<unknown[]>
   }
   tabs: {
-    query(queryInfo: { active?: boolean; currentWindow?: boolean }): Promise<Array<{ id?: number; url?: string }>>
+    query(queryInfo: { active?: boolean; currentWindow?: boolean; url?: string[] }): Promise<Array<{ id?: number; url?: string }>>
   }
 }
 

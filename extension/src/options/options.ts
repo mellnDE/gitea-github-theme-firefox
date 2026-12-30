@@ -494,7 +494,8 @@ async function renderInstancesSection() {
 
   const rows: HTMLElement[] = []
   for (const site of sites) {
-    const pattern = `${site.origin}/*`
+    const pattern = normalizeInstanceOrigin(site.origin)?.matchPattern
+    if (!pattern) continue
     let hasPerm = site.builtIn
     if (!site.builtIn) {
       hasPerm = await browserApi.permissions.contains({ origins: [pattern] }).catch(() => false)

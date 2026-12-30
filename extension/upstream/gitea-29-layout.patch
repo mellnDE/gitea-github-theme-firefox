@@ -1,0 +1,233 @@
+diff --git src/styles/components/dashboard.ts src/styles/components/dashboard.ts
+index af1965e..a0ad03c 100644
+--- src/styles/components/dashboard.ts
++++ src/styles/components/dashboard.ts
+@@ -180,14 +180,16 @@ const dashboardIssues = css`
+           }
+           &.active {
+             color: ${themeVars.color.text.self};
+-            font-weight: 700;
++            font-weight: 600;
+           }
+         }
+       }
+       .list-header-filters {
+-        > .item {
++        > .item.item.item {
++          background-color: unset;
++          border: none;
+           border-radius: ${otherThemeVars.border.radius};
+-          color: ${themeVars.color.text.light.num1};
++          color: ${themeVars.color.text.light.num1} !important;
+           padding: 0px 12px;
+           height: 32px;
+           &:hover {
+diff --git src/styles/components/issues/issue_list.ts src/styles/components/issues/issue_list.ts
+index 6a5e0ab..622f668 100644
+--- src/styles/components/issues/issue_list.ts
++++ src/styles/components/issues/issue_list.ts
+@@ -60,7 +60,7 @@ const issueList = css`
+             }
+             &.active {
+               color: ${themeVars.color.text.self};
+-              font-weight: 700;
++              font-weight: 600;
+             }
+           }
+         }
+diff --git src/styles/components/notification.ts src/styles/components/notification.ts
+index fb7b773..70ff884 100644
+--- src/styles/components/notification.ts
++++ src/styles/components/notification.ts
+@@ -63,7 +63,7 @@ const notification = css`
+                 }
+                 &.active {
+                   color: ${themeVars.color.text.self};
+-                  font-weight: 700;
++                  font-weight: 600;
+                 }
+                 .svg {
+                   margin-right: 0 !important;
+@@ -155,7 +155,7 @@ const notification = css`
+               }
+               &.active {
+                 color: ${themeVars.color.text.self};
+-                font-weight: 700;
++                font-weight: 600;
+               }
+               .notifications-unread-count {
+                 margin-left: 4px;
+diff --git src/styles/components/repo/repo.ts src/styles/components/repo/repo.ts
+index c2610fd..350275f 100644
+--- src/styles/components/repo/repo.ts
++++ src/styles/components/repo/repo.ts
+@@ -63,19 +63,18 @@ const repoHeader = css`
+             border-bottom-right-radius: 0;
+             margin-left: 4px;
+             &:hover + .ui.custom.dropdown {
+-              background: ${themeVars.github.control.transparent.bgColor.hover};
++              background: ${themeVars.github.control.transparent.bgColor.hover} !important;
+               box-shadow: inset 0 0 0 1px ${themeVars.github.control.transparent.borderColor.active};
+             }
+           }
+         }
+         /* 仓库名称下拉菜单 */
+         > .ui.custom.dropdown {
+-          border-top-right-radius: ${otherThemeVars.border.radius};
+-          border-bottom-right-radius: ${otherThemeVars.border.radius};
++          border-radius: 0 ${otherThemeVars.border.radius} ${otherThemeVars.border.radius} 0 !important;
+           padding: 4px;
+           height: 32px;
+           &:hover {
+-            background: ${themeVars.github.control.transparent.bgColor.hover};
++            background: ${themeVars.github.control.transparent.bgColor.hover} !important;
+             box-shadow: inset 0 0 0 1px ${themeVars.github.control.transparent.borderColor.active};
+           }
+           .menu {
+diff --git src/styles/components/repo/repo_files.ts src/styles/components/repo/repo_files.ts
+index d1f832b..d7886c6 100644
+--- src/styles/components/repo/repo_files.ts
++++ src/styles/components/repo/repo_files.ts
+@@ -97,7 +97,6 @@ const repoFiles = css`
+       }
+       /* 添加文件按钮 */
+       .repo-add-file {
+-        padding: 0px 26px 0px 12px;
+         .menu > .item {
+           min-width: 128px;
+           svg {
+diff --git src/styles/public/button.ts src/styles/public/button.ts
+index bf7446b..ae9004c 100644
+--- src/styles/public/button.ts
++++ src/styles/public/button.ts
+@@ -147,6 +147,7 @@ const fixButtonHeight = css`
+   .ui.ui.ui.ui.small.button.compact .ui.tiny.buttons .button,
+   .ui.ui.ui.ui.tiny.button {
+     min-height: 28px;
++    line-height: 1.5;
+   }
+ `
+
+diff --git src/styles/public/menu/compact_menu.ts src/styles/public/menu/compact_menu.ts
+index fb4b680..b94c8fe 100644
+--- src/styles/public/menu/compact_menu.ts
++++ src/styles/public/menu/compact_menu.ts
+@@ -22,16 +22,16 @@ import { css, cssCombine, otherThemeVars, themeVars } from "@lutinglt/gitea-gith
+ // 单行双选项菜单
+ const smallCompactMenu = css`
+   /* 编辑/预览切换菜单(仓库编辑文件时的编辑器操作栏左侧) */
+-  .page-content.repository.file.editor .repo-view-content .ui.edit.form .ui.top.attached.header,
++  .page-content.repository.file.editor .repo-view-content .ui.edit.form .ui.top.attached.header .flex-left-right,
+   /* 订阅/关注切换菜单(应只选中订阅/关注页面, 不能选中通知页面) */
+   .page-content.user.notification > .ui.container:has(.items-with-main),
+   /* 里程碑/标签切换菜单(里程碑页) */
+-  .page-content.repository.milestones .list-header,
++  .page-content.repository.milestones:not(.dashboard) .list-header,
+   /* 里程碑/标签切换菜单(新建里程碑页) */
+   .page-content.repository.new.milestone .issue-navbar,
+   /* 里程碑/标签切换菜单(标签页) */
+   .page-content.repository.labels .issue-navbar {
+-    .ui.compact.small.menu.small-menu-items {
++    > .ui.compact.menu.small-menu-items {
+       background: ${themeVars.github.controlTrack.bgColor.rest} !important;
+       border: 1px solid ${themeVars.color.secondary.self};
+       font-size: 14px;
+diff --git src/styles/public/menu/secondary_menu.ts src/styles/public/menu/secondary_menu.ts
+index 104ef91..c1ddde2 100644
+--- src/styles/public/menu/secondary_menu.ts
++++ src/styles/public/menu/secondary_menu.ts
+@@ -46,6 +46,7 @@ const secondaryMenu = css`
+       }
+     }
+     .item {
++      min-height: 32px;
+       font-weight: 400; /* 二级导航栏不需要加粗 */
+     }
+     .active.item,
+@@ -74,10 +75,11 @@ const secondaryMenu = css`
+
+ // 小型的一般带搜索框和下拉菜单按钮的二级菜单栏
+ // 例: 探索页面搜索框和筛选菜单/排序菜单, 关注/用户/组织仓库的搜索栏和筛选菜单/排序菜单
+-const secondarySmallFilterMenu = css`
+-  .ui.small.secondary.filter.menu {
++const secondaryFormMenu = css`
++  .ui.secondary.menu > .ui.form,
++  .ui.form + .ui.secondary.menu {
+     /* 下拉菜单按钮 */
+-    .ui.small.dropdown.item {
++    .ui.dropdown.item {
+       ${basicButtonStyle}
+     }
+     /* 搜索框 */
+@@ -96,4 +98,4 @@ const fixSecondaryFilterMenu = css`
+   }
+ `
+
+-export default cssCombine(secondaryMenu, secondarySmallFilterMenu, fixSecondaryFilterMenu)
++export default cssCombine(secondaryMenu, secondaryFormMenu, fixSecondaryFilterMenu)
+diff --git src/styles/public/menu/vertical_menu.ts src/styles/public/menu/vertical_menu.ts
+index df59bfc..c098eff 100644
+--- src/styles/public/menu/vertical_menu.ts
++++ src/styles/public/menu/vertical_menu.ts
+@@ -41,7 +41,7 @@ const verticalMenu = css`
+         background: ${themeVars.github.control.transparent.bgColor.hover};
+         box-shadow: inset 0 0 0 1px ${themeVars.github.control.transparent.borderColor.active};
+       }
+-      &:active {
++      &.active {
+         background-color: ${themeVars.github.control.transparent.bgColor.active};
+       }
+     }
+diff --git src/styles/public/modal.ts src/styles/public/modal.ts
+index cd03f9a..fcaa55c 100644
+--- src/styles/public/modal.ts
++++ src/styles/public/modal.ts
+@@ -21,7 +21,7 @@ import { css, cssCombine, themeVars } from "@lutinglt/gitea-github-theme/core"
+ import { animationDown } from "@lutinglt/gitea-github-theme/styles/common"
+
+ const modal = css`
+-  .ui.ui.modal {
++  .modal-dialog {
+     ${animationDown};
+     border: 1.5px solid ${themeVars.color.light.border};
+     border-radius: 12px;
+@@ -50,7 +50,7 @@ const modal = css`
+       border-radius: 0 0 12px 12px;
+     }
+     .actions > .ui.button {
+-      padding: 8px 12px;
++      padding: 0px 12px;
+     }
+   }
+ `
+diff --git src/styles/public/other.ts src/styles/public/other.ts
+index 1cad5e6..cb43fe9 100644
+--- src/styles/public/other.ts
++++ src/styles/public/other.ts
+@@ -104,4 +104,12 @@ const toggle = css`
+   }
+ `
+
+-export default cssCombine(text, listHeader, svg, avatar, toggle)
++// Gitea 的互动背景
++const interactBg = css`
++  .interact-bg:hover,
++  .interact-bg:is(:active, .ui.dropdown[aria-expanded="true"], [aria-haspopup][aria-expanded="true"]) {
++    background-color: transparent !important;
++  }
++`
++
++export default cssCombine(text, listHeader, svg, avatar, toggle, interactBg)
+diff --git src/styles/public/tippy.ts src/styles/public/tippy.ts
+index d8b6038..89f8a5a 100644
+--- src/styles/public/tippy.ts
++++ src/styles/public/tippy.ts
+@@ -56,7 +56,7 @@ const tippyBox = css`
+     /* 差异对比中文件路径行右侧的三个点菜单 */
+     &[data-theme="menu"] {
+       .tippy-content {
+-        padding: 8px 4px;
++        padding: 8px;
+         .item {
+           border-radius: ${otherThemeVars.border.radius};
+           padding: 6px 8px;

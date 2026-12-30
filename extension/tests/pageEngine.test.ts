@@ -85,35 +85,4 @@ describe("pageEngine (DOM)", () => {
     expect(document.documentElement.getAttribute("data-theme")).toBe("gitea-auto")
     expect(document.documentElement.style.colorScheme).toBe("")
   })
-
-  it("keeps Gitea’s stylesheet and theme name when toggling the experimental palette", () => {
-    document.documentElement.setAttribute("data-theme", "gitea-auto")
-    document.head.innerHTML = '<link rel="stylesheet" href="/assets/css/theme-gitea-auto.css">'
-    const link = document.head.querySelector("link")!
-    const regular = {
-      themeId: "theme-github-dark",
-      colorScheme: "dark",
-      themeCss: ".repo { width: 1200px; }",
-      overrideCss: "",
-    } as const
-
-    applyThemePayload(document, regular)
-    expect(link.disabled).toBe(true)
-
-    const palette = ":root { --color-body: #0d1117; }"
-    applyThemePayload(document, { ...regular, themeCss: palette, keepNativeTheme: true })
-    expect(link.disabled).toBe(false)
-    expect(link.hasAttribute("data-ggt-disabled")).toBe(false)
-    expect(document.documentElement.getAttribute("data-theme")).toBe("gitea-auto")
-    expect(document.getElementById(THEME_STYLE_ID)?.textContent).toBe(palette)
-
-    applyThemePayload(document, regular)
-    expect(link.disabled).toBe(true)
-    expect(document.documentElement.getAttribute("data-theme")).toBe("github-dark")
-    expect(document.getElementById(THEME_STYLE_ID)?.textContent).toBe(regular.themeCss)
-
-    applyThemePayload(document, null)
-    expect(link.disabled).toBe(false)
-    expect(document.documentElement.getAttribute("data-theme")).toBe("gitea-auto")
-  })
 })

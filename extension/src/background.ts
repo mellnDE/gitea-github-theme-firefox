@@ -1,93 +1,88 @@
 // SPDX-License-Identifier: Apache-2.0
 // Background module managing default state initialization and dynamic custom-domain content script registration.
 
-import { STORAGE_KEY, createDefaultState, loadState, saveState } from "./shared/storage"
+import { STORAGE_KEY, createDefaultState, loadState, normalizeInstanceOrigin, saveState } from "./shared/storage"
 import type { RuntimeMessage } from "./shared/types"
 import { getBrowser } from "./shared/webext"
 
 const CUSTOM_SCRIPT_ID = "ggt-custom-domains"
 
-let syncInFlight = false
-let syncQueued = false
+const browserApi = getBrowser()
+let pendingSync = Promise.resolve()
 
-async function syncCustomDomainContentScripts(): Promise<void> {
-  if (syncInFlight) {
-    syncQueued = true
-    return
-  }
-  syncInFlight = true
-  try {
-    const browserApi = getBrowser()
+async function injectOpenTabs(matches: string[]): Promise<void> {
+  if (matches.length === 0) return
+  const tabs = await browserApi.tabs.query({ url: matches })
+  await Promise.allSettled(tabs.flatMap(tab =>
+    typeof tab.id === "number"
+      ? [browserApi.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] })]
+      : []
+  ))
+}
+
+function syncCustomDomainContentScripts(): Promise<void> {
+  const sync = pendingSync.then(async () => {
     const state = await loadState()
-    const matches: string[] = []
+    const matches = new Set<string>()
 
     for (const site of Object.values(state.sites)) {
       if (site.builtIn || !site.enabled) continue
-      const pattern = `${site.origin}/*`
-      try {
-        const granted = await browserApi.permissions.contains({ origins: [pattern] })
-        if (granted && !matches.includes(pattern)) {
-          matches.push(pattern)
-        }
-      } catch {
-        // Ignore invalid origin patterns gracefully.
-      }
+      const pattern = normalizeInstanceOrigin(site.origin)?.matchPattern
+      if (pattern && await browserApi.permissions.contains({ origins: [pattern] })) matches.add(pattern)
     }
 
-    const existing = await browserApi.scripting.getRegisteredContentScripts({ ids: [CUSTOM_SCRIPT_ID] })
-    if (existing.length > 0) {
+    const [existing] = await browserApi.scripting.getRegisteredContentScripts({ ids: [CUSTOM_SCRIPT_ID] })
+    const registered = new Set(existing?.matches ?? [])
+    const added = [...matches].filter(pattern => !registered.has(pattern))
+    if (added.length === 0 && matches.size === registered.size) return
+
+    if (matches.size === 0) {
       await browserApi.scripting.unregisterContentScripts({ ids: [CUSTOM_SCRIPT_ID] })
+    } else if (existing) {
+      await browserApi.scripting.updateContentScripts([{ id: CUSTOM_SCRIPT_ID, matches: [...matches] }])
+    } else {
+      await browserApi.scripting.registerContentScripts([{
+        id: CUSTOM_SCRIPT_ID,
+        js: ["content.js"],
+        matches: [...matches],
+        runAt: "document_start",
+        persistAcrossSessions: true,
+      }])
     }
-
-    if (matches.length > 0) {
-      await browserApi.scripting.registerContentScripts([
-        {
-          id: CUSTOM_SCRIPT_ID,
-          js: ["content.js"],
-          matches,
-          runAt: "document_start",
-          persistAcrossSessions: true,
-        },
-      ])
-    }
-  } catch (err) {
-    console.error("[Gitea GitHub Theme] Failed to sync custom domain scripts:", err)
-  } finally {
-    syncInFlight = false
-    if (syncQueued) {
-      syncQueued = false
-      void syncCustomDomainContentScripts()
-    }
-  }
+    await injectOpenTabs(added)
+  })
+  pendingSync = sync.catch(err => console.error("[Gitea GitHub Theme] Failed to sync custom domain scripts:", err))
+  return sync
 }
 
-const browserApi = getBrowser()
+function syncInBackground() {
+  void syncCustomDomainContentScripts().catch(() => undefined)
+}
 
 browserApi.runtime.onInstalled.addListener(() => {
   void (async () => {
     const current = await browserApi.storage.local.get(STORAGE_KEY)
-    if (!current[STORAGE_KEY]) {
-      await saveState(createDefaultState())
-    }
+    if (!current[STORAGE_KEY]) await saveState(createDefaultState())
     await syncCustomDomainContentScripts()
-  })()
+    await injectOpenTabs(["https://gitea.com/*"])
+  })().catch(err => console.error("[Gitea GitHub Theme] Failed to initialize:", err))
 })
 
 browserApi.runtime.onStartup.addListener(() => {
-  void syncCustomDomainContentScripts()
+  syncInBackground()
 })
 
 browserApi.permissions.onAdded.addListener(() => {
-  void syncCustomDomainContentScripts()
+  syncInBackground()
 })
 
 browserApi.permissions.onRemoved.addListener(() => {
-  void syncCustomDomainContentScripts()
+  syncInBackground()
 })
 
 browserApi.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "local" && STORAGE_KEY in changes) {
-    void syncCustomDomainContentScripts()
+    syncInBackground()
   }
 })
 

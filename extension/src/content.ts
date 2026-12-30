@@ -17,20 +17,22 @@ import { STORAGE_KEY, loadState, resolveEffectiveThemeForHost } from "./shared/s
 import type { ColorScheme } from "./shared/types"
 import { getBrowser } from "./shared/webext"
 
-const FAST_PAINT_KEY = "__ggt_fast_paint_v1__"
+const FAST_PAINT_KEY = "__ggt_fast_paint_v2__"
 const MAX_FAST_PAINT_CHARS = 300_000
+
+interface FastPaintCache {
+  themeId: string
+  colorScheme: ColorScheme
+  themeCss: string
+  overrideCss: string
+}
 
 const ggtWindow = window as unknown as { __ggtInitialized?: boolean }
 
-if (!ggtWindow.__ggtInitialized) {
-  ggtWindow.__ggtInitialized = true
+function initialize() {
   installGitGudLinks(document)
 
-  let activePayload: ThemePayload | null = null
-  const apply = (payload: ThemePayload | null) => {
-    applyThemePayload(document, payload)
-    activePayload = payload
-  }
+  let isThemeActive = false
   let pendingRefresh = false
   let refreshInFlight = false
   let observerScheduled = false
@@ -39,19 +41,19 @@ if (!ggtWindow.__ggtInitialized) {
   try {
     const rawCache = window.sessionStorage.getItem(FAST_PAINT_KEY)
     if (rawCache) {
-      const parsed = JSON.parse(rawCache) as Partial<ThemePayload>
+      const parsed = JSON.parse(rawCache) as Partial<FastPaintCache>
       if (
         typeof parsed.themeId === "string" &&
         (parsed.colorScheme === "dark" || parsed.colorScheme === "light") &&
         typeof parsed.themeCss === "string" &&
         typeof parsed.overrideCss === "string"
       ) {
-        apply({
+        isThemeActive = true
+        applyThemePayload(document, {
           themeId: parsed.themeId,
           colorScheme: parsed.colorScheme,
           themeCss: parsed.themeCss,
           overrideCss: parsed.overrideCss,
-          keepNativeTheme: parsed.keepNativeTheme === true,
         })
       }
     }
@@ -59,11 +61,11 @@ if (!ggtWindow.__ggtInitialized) {
     // Ignore storage access or malformed cache errors.
   }
 
-  // 2. Keep native theme links in sync and managed styles last in <head>.
+  // 2. Keep native theme stylesheets disabled and our managed <style> nodes last in <head>.
   const reconcileHead = () => {
     observerScheduled = false
-    if (!activePayload) return
-    syncNativeThemeLinks(document, !activePayload.keepNativeTheme)
+    if (!isThemeActive) return
+    syncNativeThemeLinks(document, true)
     const themeStyle = document.getElementById(THEME_STYLE_ID)
     const overrideStyle = document.getElementById(OVERRIDE_STYLE_ID)
     if (
@@ -77,7 +79,7 @@ if (!ggtWindow.__ggtInitialized) {
   }
 
   const observer = new MutationObserver(mutations => {
-    if (!activePayload || observerScheduled) return
+    if (!isThemeActive || observerScheduled) return
     let needsReconcile = false
     for (const m of mutations) {
       for (const node of m.addedNodes) {
@@ -130,7 +132,16 @@ if (!ggtWindow.__ggtInitialized) {
     }
     refreshInFlight = true
     try {
-      const [state, manifest] = await Promise.all([loadState(), loadBundledManifest()])
+      const state = await loadState()
+      const site = state.sites[window.location.hostname]
+      // Firefox match patterns cover every port on a host. Apply only to the configured origin.
+      if (site?.origin !== window.location.origin) {
+        isThemeActive = false
+        applyThemePayload(document, null)
+        saveFastPaint(null)
+        return
+      }
+      const manifest = await loadBundledManifest()
       const bundledById = new Map(manifest.themes.map(t => [t.id, t]))
       const prefersDark =
         typeof window.matchMedia === "function"
@@ -145,19 +156,20 @@ if (!ggtWindow.__ggtInitialized) {
       )
 
       if (!resolution.active) {
-        apply(null)
+        isThemeActive = false
+        applyThemePayload(document, null)
         saveFastPaint(null)
         return
       }
 
       let themeCss = ""
-      let keepNativeTheme = false
       let colorScheme: ColorScheme = prefersDark ? "dark" : "light"
 
       if (resolution.source === "custom") {
         const custom = state.customThemes[resolution.themeId]
         if (!custom) {
-          apply(null)
+          isThemeActive = false
+          applyThemePayload(document, null)
           saveFastPaint(null)
           return
         }
@@ -166,13 +178,13 @@ if (!ggtWindow.__ggtInitialized) {
       } else {
         const meta = bundledById.get(resolution.themeId)
         if (!meta) {
-          apply(null)
+          isThemeActive = false
+          applyThemePayload(document, null)
           saveFastPaint(null)
           return
         }
-        const experimentalFile = state.experimentalGithubTheme ? meta.experimentalFile : undefined
-        keepNativeTheme = Boolean(experimentalFile)
-        themeCss = await loadBundledThemeCss(experimentalFile ?? meta.file)
+        const file = (state.experimentalGithubTheme && meta.experimentalFile) || meta.file
+        themeCss = await loadBundledThemeCss(file)
         colorScheme = meta.colorScheme
       }
 
@@ -182,9 +194,9 @@ if (!ggtWindow.__ggtInitialized) {
         colorScheme,
         themeCss,
         overrideCss,
-        keepNativeTheme,
       }
-      apply(payload)
+      isThemeActive = true
+      applyThemePayload(document, payload)
       saveFastPaint(payload)
     } catch (err) {
       console.error("[Gitea GitHub Theme] Failed to apply theme:", err)
@@ -212,5 +224,19 @@ if (!ggtWindow.__ggtInitialized) {
     mq.addEventListener("change", () => {
       void refreshTheme()
     })
+  }
+}
+
+if (!ggtWindow.__ggtInitialized) {
+  ggtWindow.__ggtInitialized = true
+  if (document.documentElement) {
+    initialize()
+  } else {
+    const rootObserver = new MutationObserver(() => {
+      if (!document.documentElement) return
+      rootObserver.disconnect()
+      initialize()
+    })
+    rootObserver.observe(document, { childList: true })
   }
 }
